@@ -17,6 +17,17 @@ app = FastAPI(title="VayuMitra API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
+@app.get("/air-quality/india-map")
+def india_air_quality_map():
+    """Return the shared India model grid, with unavailable cells marked as such."""
+    from india_map import fetch_india_map
+    from live_aqi import AirQualityServiceError
+    try:
+        return fetch_india_map()
+    except AirQualityServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
 @app.get("/places/search")
 def search_places(name: str = Query(min_length=1, max_length=120)):
     """Resolve a user-entered place using Open-Meteo Geocoding."""

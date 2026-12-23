@@ -24,7 +24,7 @@ class AirQualityServiceError(RuntimeError):
     """Raised when Open-Meteo is unavailable or returns invalid data."""
 
 
-def _request_json(base_url: str, params: dict[str, str]) -> dict:
+def _request_json(base_url: str, params: dict[str, str], *, allow_list: bool = False):
     url = f"{base_url}?{urllib.parse.urlencode(params)}"
     request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "VayuMitra/1.0"})
     try:
@@ -32,6 +32,8 @@ def _request_json(base_url: str, params: dict[str, str]) -> dict:
             data = json.load(response)
     except Exception as exc:
         raise AirQualityServiceError("Open-Meteo could not be reached. Please retry shortly.") from exc
+    if allow_list and isinstance(data, list):
+        return data
     if not isinstance(data, dict) or data.get("error"):
         raise AirQualityServiceError("Open-Meteo returned an invalid or unavailable response.")
     return data
