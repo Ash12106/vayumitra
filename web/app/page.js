@@ -33,7 +33,13 @@ export default function Home() {
   const card = {background:"#fff",border:"1px solid #dadada",borderRadius:16,padding:24};
   const pts = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.actual*18}`).join(" ");
   const pred = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.predicted*18}`).join(" ");
-  return <main style={{maxWidth:1100,margin:"0 auto",padding:"28px 20px 64px",background:"#f5f5f3"}}>
+  return <div style={{display:"flex",background:"#f5f5f3"}}>
+    <nav aria-label="SideNav" style={{position:"sticky",top:0,height:"100vh",width:210,flexShrink:0,padding:"28px 18px",borderRight:"1px solid #dadada",background:"#fff"}}>
+      <b style={{fontSize:20}}>● VayuMitra</b>
+      {[["Live","live"],["Overview","overview"],["Chart","chart"],["Models","models"],["Checker","checker"],["Chatbot","chatbot"],["Integration","integration"]].map(([k,id])=>
+        <a key={id} href={"#"+id} style={{display:"block",padding:"12px 10px",color:"#080808",textDecoration:"none",borderRadius:10}}>{k}</a>)}
+    </nav>
+    <main style={{maxWidth:1100,margin:"0 auto",padding:"28px 20px 64px",flex:1,minWidth:0}}>
     <header style={{display:"flex",justifyContent:"space-between",borderBottom:"1px solid #dadada",paddingBottom:16}}>
       <b style={{fontSize:22,letterSpacing:-1}}>● VayuMitra</b><span style={{fontSize:11,letterSpacing:2}}>AIR QUALITY INTELLIGENCE</span>
     </header>
@@ -44,7 +50,7 @@ export default function Home() {
     </section>
     <AnimatedCard style={card}>
       <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:12}}>
-        <h2>Live {city[0]} air quality {live ? "LIVE "+live.time.replace("T"," ") : ""}</h2>
+        <h2 id="live">Live {city[0]} air quality {live ? "LIVE "+live.time.replace("T"," ") : ""}</h2>
         <select value={city[0]} onChange={e=>setCity(cities.find(c=>c[0]===e.target.value))} style={{padding:"10px 14px",borderRadius:999}}>
           {cities.map(c=><option key={c[0]}>{c[0]}</option>)}
         </select>
@@ -53,18 +59,18 @@ export default function Home() {
       {live && <p>PM2.5 <b>{live.pm2_5}</b> · PM10 <b>{live.pm10}</b> · CO <b>{live.carbon_monoxide}</b> µg/m³ · NO₂ <b>{live.nitrogen_dioxide}</b> · Ozone <b>{live.ozone}</b></p>}
       <p style={{color:"#666"}}>Source Open-Meteo, fetched at page load. Model metrics below are historical UCI, kept separate.</p>
     </AnimatedCard>
-    <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:14,margin:"16px 0"}}>
+    <section id="overview" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:14,margin:"16px 0"}}>
       {[["Clean rows",metrics.rows_clean],["Random Forest R²",metrics.regression.RandomForest.R2],
         ["MAE mg/m³",metrics.regression.RandomForest.MAE],["Accuracy",(metrics.classification.accuracy*100).toFixed(1)+"%"],
         ["Anomalies",metrics.anomaly.n_anomaly],["Latest category",metrics.latest.category]]
         .map(([k,v])=><AnimatedCard key={k} style={card}><div style={{fontSize:30,fontWeight:800}}>{typeof v==="number"?<CountUp value={v}/>:v}</div><div style={{color:"#666",fontSize:13}}>{k}</div></AnimatedCard>)}
     </section>
-    <AnimatedCard style={card}><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2>
+    <AnimatedCard style={card}><h2 id="chart">Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2>
       <svg viewBox="0 0 860 180" style={{width:"100%"}}><polyline points={pts} fill="none" stroke="#080808" strokeWidth="2"/><polyline points={pred} fill="none" stroke="#e53935" strokeWidth="2"/></svg>
       <p><span>actual</span> · <span style={{color:"#e53935"}}>predicted</span></p>
     </AnimatedCard>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16,margin:"16px 0"}}>
-      <AnimatedCard style={card}><h2>Ash · Pollutant Prediction</h2>
+      <AnimatedCard style={card}><h2 id="models">Ash · Pollutant Prediction</h2>
         <p>Linear R² {metrics.regression.LinearRegression.R2} · Random Forest R² {metrics.regression.RandomForest.R2}, MAE {metrics.regression.RandomForest.MAE}</p>
         <h3>Top drivers</h3>{Object.entries(metrics.feature_importance).slice(0,5).map(([k,v])=><p key={k}>{k} {(v*100).toFixed(1)}%</p>)}
       </AnimatedCard>
@@ -80,12 +86,12 @@ export default function Home() {
       </AnimatedCard>
     </section>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16}}>
-      <AnimatedCard style={card}><h2>Try it: CO category checker</h2>
+      <AnimatedCard style={card}><h2 id="checker">Try it: CO category checker</h2>
         <input type="range" min="0" max="12" step="0.1" value={co} onChange={e=>setCo(+e.target.value)} style={{width:"100%",accentColor:"#e53935"}}/>
         <p>{co.toFixed(1)} mg/m³ · <b style={{color:"#e53935"}}>{cat}</b> · Health Risk {Math.min(10,Math.round(co/1.2))}/10</p>
         <p>Time-split validation R² {metrics.time_split_regression.R2}, MAE {metrics.time_split_regression.MAE}</p>
       </AnimatedCard>
-      <AnimatedCard style={card}><h2>Ask VayuMitra</h2>
+      <AnimatedCard style={card}><h2 id="chatbot">Ask VayuMitra</h2>
         <p>Run, mask, windows, kids outside, model accuracy?</p>
         <div style={{display:"flex",gap:8}}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ask about today's air" style={{flex:1,padding:12,borderRadius:12,border:"1px solid #dadada"}}/>
         <button onClick={ask} style={{padding:"12px 18px",borderRadius:12,border:0,background:"#080808",color:"#fff"}}>Ask</button></div>
@@ -94,7 +100,7 @@ export default function Home() {
     </section>
     <AnimatedCard style={{...card,marginTop:16}}><h2>What should I do now?</h2><p>{verdict}</p>
       <p>No ML knowledge needed. Morning run, kids playing outside, opening windows, travelling, check verdict first.</p></AnimatedCard>
-    <AnimatedCard style={{...card,marginTop:16}}><h2>All Members · Dashboard Integration</h2>
+    <AnimatedCard style={{...card,marginTop:16}}><h2 id="integration">All Members · Dashboard Integration</h2>
       <p>Ash prediction · Afnan classification · Chiranjeevi anomaly · Dheeraj clustering. Four models integrated, one plain answer.</p>
       <p>Health advisory: {cat==="Good"?"Enjoy outdoor activity.":cat==="Moderate"?"Sensitive groups reduce prolonged exertion.":cat==="Poor"?"Wear mask, limit outdoor exercise.":"Avoid outdoor activity."}</p>
     </AnimatedCard>
@@ -102,5 +108,5 @@ export default function Home() {
       <pre style={{overflowX:"auto"}}>{JSON.stringify(metrics.classification.confusion_matrix)}</pre>
       <p>Clean rows from raw after removing -200 markers. Severe category rare, honest limit.</p>
     </AnimatedCard>
-  </main>;
+  </main></div>;
 }
