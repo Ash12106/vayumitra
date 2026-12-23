@@ -2,32 +2,42 @@ import Link from "next/link";
 import { formatMetric, metrics } from "../../lib/metrics";
 import LiveModelGraph from "../../components/LiveModelGraph";
 
-const tableStyle = { width: "100%", borderCollapse: "collapse", fontSize: 12, marginTop: 10 };
-const cell = { border: "1px solid var(--line)", padding: "6px 8px", textAlign: "right" };
+const tableStyle = { width: "100%", borderCollapse: "collapse", fontSize: 16, marginTop: 14 };
+const cell = { border: "1px solid var(--line)", padding: "10px 12px", textAlign: "right" };
 const head = { ...cell, textAlign: "left", fontWeight: 700 };
 const full = { gridColumn: "1 / -1" };
 
 function AirChart({ rows }) {
   const values = rows.flatMap(row => [row["CO(GT)"], row.predicted_CO]).filter(Number.isFinite);
-  const min = Math.min(...values), max = Math.max(...values), span = Math.max(max - min, 0.1);
-  const points = key => rows.map((row, i) => `${32 + i * (696 / Math.max(rows.length - 1, 1))},${146 - ((row[key] - min) / span) * 112}`).join(" ");
-  const anomalies = rows.filter(r => r.anomaly).length;
+  const min = Math.floor(Math.min(...values)*2)/2, max = Math.ceil(Math.max(...values)*2)/2, span = Math.max(max - min, 0.1);
+  const X=i=>70+i*(820/Math.max(rows.length-1,1)), Y=v=>300-((v-min)/span)*250;
+  const points = key => rows.map((row,i)=>`${X(i)},${Y(row[key])}`).join(" ");
+  const ticks=[0,0.25,0.5,0.75,1].map(f=>min+span*f);
+  const anomalies = rows.filter(r=>r.anomaly).length;
   return <div className="chart-wrap">
-    <svg className="chart" viewBox="0 0 760 176" role="img" aria-label={`Actual and predicted CO, ${rows.length} historical hours`}>
-      {[34, 90, 146].map(y => <line key={y} x1="32" x2="728" y1={y} y2={y} className="chart-grid" />)}
-      <polyline points={points("CO(GT)")} className="chart-actual" />
-      <polyline points={points("predicted_CO")} className="chart-predicted" />
+    <svg className="chart" viewBox="0 0 960 360" role="img" aria-label="Measured versus predicted CO chart with axes" style={{width:"100%",height:"auto"}}>
+      {ticks.map(v=><g key={v}><line x1="70" x2="890" y1={Y(v)} y2={Y(v)} stroke="#d7e3e6" strokeWidth="1.5"/><text x="60" y={Y(v)+6} textAnchor="end" fontSize="17" fontWeight="700" fill="#334155">{v.toFixed(1)}</text></g>)}
+      <line x1="70" x2="890" y1="300" y2="300" stroke="#334155" strokeWidth="3"/><line x1="70" x2="70" y1="40" y2="300" stroke="#334155" strokeWidth="3"/>
+      <polyline points={points("CO(GT)")} fill="none" stroke="#dc2626" strokeWidth="4.5" strokeLinejoin="round"/>
+      <polyline points={points("predicted_CO")} fill="none" stroke="#0e7c86" strokeWidth="4.5" strokeDasharray="10 6" strokeLinejoin="round"/>
+      {rows.map((r,i)=>r.anomaly?<circle key={i} cx={X(i)} cy={Y(r["CO(GT)"])} r="8" fill="#f59e0b" stroke="#fff" strokeWidth="3"/>:null)}
+      <text x="480" y="345" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0f172a">Historical hour → ({rows[0]?.datetime} to {rows.at(-1)?.datetime})</text>
+      <text x="24" y="170" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0f172a" transform="rotate(-90 24 170)">CO concentration (mg/m³)</text>
     </svg>
-    <div className="chart-legend"><span><i className="legend-line actual-line" />Measured CO</span><span><i className="legend-line predicted-line" />Random Forest prediction</span><span>{anomalies} anomalies in this window</span></div>
-    <p className="chart-note">UCI historical · last {rows.length} hourly observations ({rows[0]?.datetime} to {rows.at(-1)?.datetime}) · mg/m³</p>
+    <div className="chart-legend" style={{fontSize:17,gap:24,display:"flex",flexWrap:"wrap"}}><span><b style={{color:"#dc2626"}}>━━</b> Measured CO</span><span><b style={{color:"#0e7c86"}}>┅┅</b> Random Forest prediction</span><span><b style={{color:"#f59e0b"}}>●</b> Anomaly ({anomalies} in window)</span></div>
+    <p className="chart-note" style={{fontSize:16}}>Closer red and teal lines = better prediction. UCI historical, not live.</p>
   </div>;
 }
 
-
-const barRow={display:"grid",gridTemplateColumns:"150px 1fr 70px",gap:8,alignItems:"center",fontSize:12,margin:"6px 0"};
-function Bars({items,color="#0e7c86"}){const max=Math.max(...items.map(i=>i.value),0.0001);return <div style={{marginTop:12}}>{items.map(i=><div key={i.label} style={barRow}><span>{i.label}</span><div className="driver-track"><i style={{width:`${i.value/max*100}%`,background:i.color||color}}/></div><strong>{i.display}</strong></div>)}</div>}
-function Flow({steps}){return <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",margin:"14px 0"}}>{steps.map((t,i)=><span key={t} style={{display:"flex",gap:6,alignItems:"center"}}><span style={{background:"#eef7f8",border:"1px solid #0e7c86",borderRadius:8,padding:"8px 10px",fontSize:12,fontWeight:700}}>{t}</span>{i<steps.length-1&&<span aria-hidden="true">→</span>}</span>)}</div>}
-function ClusterScatter({clusters}){const mx=Math.max(...clusters.map(c=>c.mean_NO2)),my=Math.max(...clusters.map(c=>c.mean_CO));const cols=["#16a34a","#eab308","#f97316","#dc2626"];return <svg viewBox="0 0 760 260" style={{width:"100%",marginTop:12}} role="img" aria-label="Cluster scatter mean NO2 versus mean CO, bubble size hours"><line x1="60" y1="220" x2="720" y2="220" stroke="#999"/><line x1="60" y1="20" x2="60" y2="220" stroke="#999"/><text x="390" y="250" textAnchor="middle" fontSize="12">Mean NO2 →</text><text x="18" y="120" fontSize="12" transform="rotate(-90 18 120)" textAnchor="middle">Mean CO mg/m³ →</text>{clusters.map((c,i)=>{const x=70+c.mean_NO2/mx*620,y=215-c.mean_CO/my*180,r=14+Math.sqrt(c.n)/3;return <g key={c.name}><circle cx={x} cy={y} r={r} fill={cols[i]} opacity="0.75"/><text x={x} y={y-r-6} textAnchor="middle" fontSize="12" fontWeight="700">{c.name}</text><text x={x} y={y+4} textAnchor="middle" fontSize="11" fill="#fff">{c.n.toLocaleString()}</text></g>})}</svg>}
+const barRow={display:"grid",gridTemplateColumns:"230px 1fr 110px",gap:14,alignItems:"center",fontSize:17,margin:"12px 0"};
+function Bars({items,color="#0e7c86"}){const max=Math.max(...items.map(i=>i.value),0.0001);return <div style={{marginTop:12}}>{items.map(i=><div key={i.label} style={barRow}><span>{i.label}</span><div className="driver-track" style={{height:26,borderRadius:8,background:"#e5edf0"}}><i style={{width:`${i.value/max*100}%`,background:i.color||color,height:"100%",borderRadius:8,display:"block"}}/></div><strong>{i.display}</strong></div>)}</div>}
+function Flow({steps}){return <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center",margin:"20px 0"}}>{steps.map((t,i)=><span key={t} style={{display:"flex",gap:6,alignItems:"center"}}><span style={{background:"#eef7f8",border:"1px solid #0e7c86",borderRadius:8,padding:"14px 16px",fontSize:17,fontWeight:700}}>{t}</span>{i<steps.length-1&&<span aria-hidden="true">→</span>}</span>)}</div>}
+function ClusterScatter({clusters}){const mx=Math.ceil(Math.max(...clusters.map(c=>c.mean_NO2))/50)*50,my=Math.ceil(Math.max(...clusters.map(c=>c.mean_CO)));const cols=["#16a34a","#ca8a04","#ea580c","#dc2626"];const X=v=>90+v/mx*790,Y=v=>330-v/my*270;return <div><svg viewBox="0 0 960 400" style={{width:"100%",height:"auto",marginTop:16}} role="img" aria-label="Cluster bubble chart mean NO2 versus mean CO">
+{[0,0.25,0.5,0.75,1].map(f=><g key={f}><line x1="90" x2="880" y1={Y(my*f)} y2={Y(my*f)} stroke="#d7e3e6"/><text x="78" y={Y(my*f)+6} textAnchor="end" fontSize="17" fontWeight="700">{(my*f).toFixed(1)}</text><line x1={X(mx*f)} x2={X(mx*f)} y1="60" y2="330" stroke="#eef2f3"/><text x={X(mx*f)} y="358" textAnchor="middle" fontSize="17" fontWeight="700">{Math.round(mx*f)}</text></g>)}
+<line x1="90" y1="330" x2="880" y2="330" stroke="#334155" strokeWidth="3"/><line x1="90" y1="60" x2="90" y2="330" stroke="#334155" strokeWidth="3"/>
+<text x="485" y="392" textAnchor="middle" fontSize="19" fontWeight="800">Mean NO₂ (µg/m³) → dirtier air</text><text x="28" y="195" fontSize="19" fontWeight="800" transform="rotate(-90 28 195)" textAnchor="middle">Mean CO (mg/m³) →</text>
+{clusters.map((c,i)=>{const x=X(c.mean_NO2),y=Y(c.mean_CO),r=24+Math.sqrt(c.n)/2.2;return <g key={c.name}><circle cx={x} cy={y} r={r} fill={cols[i]} opacity="0.82" stroke="#fff" strokeWidth="4"/><text x={x} y={y-r-10} textAnchor="middle" fontSize="19" fontWeight="900" fill="#0f172a">{c.name}</text><text x={x} y={y+7} textAnchor="middle" fontSize="18" fontWeight="900" fill="#fff">{c.n.toLocaleString()} h</text></g>})}
+</svg><p style={{fontSize:17}}><b>Legend:</b> <span style={{color:"#16a34a"}}>● Clean</span> <span style={{color:"#ca8a04"}}>● Moderate</span> <span style={{color:"#ea580c"}}>● High</span> <span style={{color:"#dc2626"}}>● Severe</span> · bubble size = hours · top-right = most polluted</p></div>}
 
 function Head({ eyebrow, title, index }) {
   return <div className="card-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div><span className="card-index">{index}</span></div>;
@@ -55,7 +65,7 @@ export default function ModelsPage() {
         <p className="card-description"><strong>What:</strong> step-by-step build flow. <strong>Why:</strong> jury can trace raw data to final dashboard, no hidden steps.</p></ol><Flow steps={["Raw UCI hourly rows","Clean -200 / drop NMHC","6,941 rows · 11 features","Train 4 models","Validate time-split","metrics.json + FastAPI","Dashboard + E.V.A"]}/></article>
 
       <article className="surface" style={full}><Head eyebrow="SYSTEM ARCHITECTURE" title="Architecture diagram" index="01" />
-        <p className="card-description"><strong>What:</strong> system architecture. <strong>Why:</strong> shows historical training and live data stay separate, then meet only in dashboard.</p><svg viewBox="0 0 760 300" style={{ width: "100%", marginTop: 12 }} role="img" aria-label="Architecture: UCI and Open-Meteo data flow through cleaning and four ML models to metrics and FastAPI, then Next.js dashboard and E.V.A to the user">
+        <p className="card-description"><strong>What:</strong> system architecture. <strong>Why:</strong> shows historical training and live data stay separate, then meet only in dashboard.</p><svg viewBox="0 0 760 330" style={{ width: "100%", marginTop: 12 }} role="img" aria-label="Architecture: UCI and Open-Meteo data flow through cleaning and four ML models to metrics and FastAPI, then Next.js dashboard and E.V.A to the user">
           <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0e7c86" /></marker></defs>
           {[
             [10, 30, "UCI Air Quality", "historical 2004-2005"],
@@ -68,7 +78,7 @@ export default function ModelsPage() {
             [200, 170, "Live layer", "CPCB AQI estimate"],
             [570, 80, "metrics.json", "+ FastAPI /predict"],
             [570, 200, "Next.js dashboard", "+ E.V.A chat"],
-          ].map(([x, y, t, s]) => <g key={t}><rect x={x} y={y} width="160" height="56" rx="8" fill="#eef7f8" stroke="#0e7c86" /><text x={x + 80} y={y + 24} textAnchor="middle" fontSize="13" fontWeight="700" fill="#123">{t}</text><text x={x + 80} y={y + 42} textAnchor="middle" fontSize="10" fill="#456">{s}</text></g>)}
+          ].map(([x, y, t, s]) => <g key={t}><rect x={x} y={y} width="160" height="56" rx="8" fill="#eef7f8" stroke="#0e7c86" /><text x={x + 80} y={y + 24} textAnchor="middle" fontSize="16" fontWeight="800" fill="#123">{t}</text><text x={x + 80} y={y + 42} textAnchor="middle" fontSize="12.5" fill="#334155">{s}</text></g>)}
           {[
             "M170 58 L196 58", "M360 58 L386 38", "M360 62 L386 108", "M360 66 L386 178", "M360 70 L386 248",
             "M170 198 L196 198", "M360 198 L566 228", "M550 38 L620 76", "M550 108 L640 76", "M550 178 L660 92", "M550 248 L680 136",
