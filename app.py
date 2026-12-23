@@ -1,0 +1,70 @@
+"""VayuMitra production API. FastAPI, validated inputs, health, metrics."""
+import json
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).parent
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("vayumitra")
+METRICS = json.loads((ROOT / "outputs/metrics.json").read_text())
+LINEAR = METRICS["linear_model"]
+
+app = FastAPI(title="VayuMitra API", version="1.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+class SensorReading(BaseModel):
+    pt08_s1_co: float = Field(1119.913, ge=0)
+    c6h6: float = Field(10.554, ge=0)
+    pt08_s2_nmhc: float = Field(958.543, ge=0)
+    nox: float = Field(250.672, ge=0)
+    pt08_s3_nox: float = Field(816.893, ge=0)
+    no2: float = Field(113.874, ge=0)
+    pt08_s4_no2: float = Field(1452.649, ge=0)
+    pt08_s5_o3: float = Field(1057.757, ge=0)
+    temperature: float = Field(17.755, ge=-20, le=60)
+    humidity: float = Field(48.882, ge=0, le=100)
+    absolute_humidity: float = Field(0.986, ge=0)
+
+
+def category(co):
+    if co <= 2:
+        return "Good", "Air quality satisfactory."
+    if co <= 4:
+        return "Moderate", "Sensitive groups reduce prolonged outdoor exertion."
+    if co <= 10:
+        return "Poor", "Everyone reduce outdoor exertion, wear a mask."
+    return "Severe", "Avoid outdoor activity, health alert."
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_version": "1.0.0", "rows_clean": METRICS["rows_clean"]}
+
+
+@app.get("/metrics")
+def metrics():
+    return {"regression": METRICS["regression"], "classification_accuracy": METRICS["classification"]["accuracy"],
+            "anomaly": METRICS["anomaly"], "time_split": METRICS.get("time_split_regression")}
+
+
+@app.post("/predict")
+def predict(reading: SensorReading):
+    values = {
+        "PT08.S1(CO)": reading.pt08_s1_co, "C6H6(GT)": reading.c6h6,
+        "PT08.S2(NMHC)": reading.pt08_s2_nmhc, "NOx(GT)": reading.nox,
+        "PT08.S3(NOx)": reading.pt08_s3_nox, "NO2(GT)": reading.no2,
+        "PT08.S4(NO2)": reading.pt08_s4_no2, "PT08.S5(O3)": reading.pt08_s5_o3,
+        "T": reading.temperature, "RH": reading.humidity, "AH": reading.absolute_humidity,
+    }
+    co = LINEAR["intercept"] + sum(LINEAR["coef"][k] * v for k, v in values.items())
+    co = max(0.0, round(float(co), 3))
+    cat, advisory = category(co)
+    log.info("predict co=%s category=%s", co, cat)
+    return {"predicted_co_mg_m3": co, "category": cat, "health_advisory": advisory,
+            "model": "LinearRegression serving model, RandomForest metrics in /metrics",
+            "data_note": "Historical UCI model, not live local reading"}
