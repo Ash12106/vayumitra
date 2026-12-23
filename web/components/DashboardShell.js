@@ -8,6 +8,9 @@ const navigation = [
   { href: "/models", number: "02", label: "Model details" },
   { href: "/explorer", number: "03", label: "CO explorer" },
   { href: "/eva", number: "04", label: "E.V.A" },
+  { href: "/air-quality", number: "05", label: "Live AQI" },
+  { href: "/heatmap", number: "06", label: "AQI map & trend" },
+  { href: "/credits", number: "07", label: "VayuCredits" },
 ];
 
 export default function DashboardShell({ children }) {

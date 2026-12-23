@@ -24,4 +24,20 @@ open dashboard.html. Demo and viva: DEMO_AND_VIVA.md.
 
 ## Honest limits
 Historical Italy sensor data 2004-2005, not live local readings.
-OpenAQ is the live-data path. Severe category has only 5 rows.
+The Open-Meteo routes described below are current/forecast model data. Severe historical category has only 5 rows.
+
+## Live AQI, forecast map, and VayuCredits prototype
+
+The dashboard adds three routes without changing the existing model routes:
+
+- **Live AQI** resolves searched places through Open-Meteo Geocoding or uses browser geolocation, then displays the current US/EU AQI and pollutants returned by Open-Meteo.
+- **AQI map & trend** draws a Leaflet/OpenStreetMap heatmap from locations the user adds and shows the returned hourly AQI forecast, +6h/+24h points, and a ±5 AQI direction summary.
+- **VayuCredits** awards prototype credits from the current US AQI category and supports a daily task cap, local JSON ledger, and simulated voucher codes. No compatible live anomaly flag is available, so the anomaly bonus is not currently applied.
+
+The FastAPI service exposes `GET /places/search?name=...`, `GET /air-quality?latitude=...&longitude=...`, `GET /credits/catalog`, `GET /credits/{wallet_id}`, `POST /credits/tasks`, and `POST /credits/redeem`. Air-quality API responses are cached for 10 minutes. Requests use Open-Meteo's keyless Geocoding API and Air Quality API. The forecast request asks for 25 hourly samples so its returned series includes the current-hour point and a +24h point; Open-Meteo documents `forecast_hours` as the hourly forecast window. See the [Air Quality API docs](https://open-meteo.com/en/docs/air-quality-api) and [Geocoding API docs](https://open-meteo.com/en/docs/geocoding-api).
+
+Open-Meteo attribution is shown in the UI. Forecast data is supplied by CAMS and is model-based area guidance, not a physical rooftop reading, a precise neighbourhood estimate, or an official regulatory warning. Historical ML outputs remain separate from live/forecast API values, and no live pollutant values are passed into the existing ML models because their input schemas do not match.
+
+VayuCredits is a non-commercial prototype. Credit costs and tasks are demo rules; voucher codes do not represent real discounts or carbon offsets. Wallet state is written to ignored `wallet_store.json` on the API host, is shared only by the client-side wallet ID, and may be lost on Render redeploy/restart because the service has no configured persistent disk. Do not use this prototype for real reward value.
+
+For local development, run the API in one terminal with `uvicorn app:app --reload --port 8000`, then run the dashboard in `web/` with `npm ci && npm run dev`. The web client defaults to the local API URL; set `NEXT_PUBLIC_VAYUMITRA_API_URL` at build time when using another API host.
