@@ -13,3 +13,10 @@ def test_metrics_exist():
 
 def test_dashboard_exists():
     assert (ROOT / "dashboard.html").stat().st_size > 5000
+
+
+def test_no_forbidden_files_tracked():
+    import subprocess
+    out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout
+    for bad in [".env", ".pkl", ".xlsx"]:
+        assert bad not in out, f"forbidden file tracked: {bad}"
