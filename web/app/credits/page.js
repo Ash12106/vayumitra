@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import LiveAirQuality from "../../components/LiveAirQuality";
 import { useCreditsWallet } from "../../components/useCreditsWallet";
@@ -53,7 +52,6 @@ export default function CreditsPage() {
     </div>
 
     <section className="credits-live-context"><div className="section-heading"><div><p className="eyebrow">LIVE MULTIPLIER SOURCE</p><h2>Choose a current reading</h2></div><span className="section-aside">Fetched from Open-Meteo · not historical ML output</span></div><LiveAirQuality onReadingChange={onReadingChange} /></section>
-    <section className="surface credits-store-link"><div><p className="eyebrow">SIMULATED INCENTIVES</p><h2>Redeem store</h2><p className="card-description">Browse rewards and your issued vouchers on the separate store page.</p></div><Link className="store-link-button" href="/redeem">Open redeem store</Link></section>
     <footer className="page-footer"><span>VAYUCREDITS · NON-COMMERCIAL PROTOTYPE</span><span>Rewards are not audited offsets, redeemable coupons, or financial value.</span></footer>
   </>;
 }
