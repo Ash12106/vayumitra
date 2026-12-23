@@ -12,11 +12,12 @@ const navigation = [
   { href: "/heatmap", number: "06", label: "AQI map & trend" },
   { href: "/credits", number: "07", label: "VayuCredits" },
   { href: "/redeem", number: "08", label: "Redeem store" },
+  { href: "/account", number: "09", label: "Account" },
 ];
 
 export default function DashboardShell({ children }) {
   const pathname = usePathname();
-  const current = navigation.find(item => item.href === pathname) || navigation[0];
+  const current = navigation.find(item => item.href === pathname || (item.href !== "/" && pathname.startsWith(item.href + "/"))) || navigation[0];
 
   return (
     <div className="app-shell">
