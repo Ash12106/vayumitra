@@ -2,12 +2,12 @@ services:
   - type: web
     name: vayumitra
     env: static
-    buildCommand: ""
-    staticPublishPath: .
+    buildCommand: cd web && npm install && npm run build
+    staticPublishPath: web/out
     routes:
       - type: rewrite
         source: /
-        destination: /dashboard.html
+        destination: /index.html
   - type: web
     name: vayumitra-api
     env: python
