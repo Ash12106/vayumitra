@@ -84,7 +84,7 @@ def chat(body: ChatQuestion):
         return {"answer": "Chatbot key not configured on server yet."}
     prompt = ("You are VayuMitra, plain-language air quality assistant. "
               "Answer only from this live context and metrics, never invent numbers. "
-              f"Live: {body.live_context} Metrics: R2 0.9257, accuracy 0.889, anomaly 209, time-split R2 0.8323. "
+              f"Live: {body.live_context} Metrics: {METRICS}. "
               f"Question: {body.question}")
     req = urllib.request.Request(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
