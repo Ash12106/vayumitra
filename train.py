@@ -133,3 +133,19 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def time_split_check():
+    """Chronological split: train first 80% hours, test last 20%. No future leakage."""
+    df = load()
+    cut = int(len(df) * 0.8)
+    tr, te = df.iloc[:cut], df.iloc[cut:]
+    model = RandomForestRegressor(n_estimators=120, max_depth=14, random_state=42, n_jobs=-1)
+    model.fit(tr[FEATURES], tr[TARGET])
+    pred = model.predict(te[FEATURES])
+    out = {"MAE": round(float(mean_absolute_error(te[TARGET], pred)), 4),
+           "RMSE": round(float(np.sqrt(mean_squared_error(te[TARGET], pred))), 4),
+           "R2": round(float(r2_score(te[TARGET], pred)), 4),
+           "train_rows": int(len(tr)), "test_rows": int(len(te))}
+    print("time_split", out)
+    return out

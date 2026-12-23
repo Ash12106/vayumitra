@@ -554,5 +554,12 @@
     "anomaly": false,
     "profile": "Moderate urban",
     "predicted_CO": 2.161
+  },
+  "time_split_regression": {
+    "MAE": 0.3647,
+    "RMSE": 0.5357,
+    "R2": 0.8323,
+    "train_rows": 5552,
+    "test_rows": 1389
   }
 }
