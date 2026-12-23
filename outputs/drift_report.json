@@ -1,0 +1,17 @@
+{
+  "psi_first_vs_second_half": {
+    "PT08.S1(CO)": 0.0481,
+    "C6H6(GT)": 0.0643,
+    "PT08.S2(NMHC)": 0.0642,
+    "NOx(GT)": 1.4278,
+    "NO2(GT)": 0.5366,
+    "T": 3.2645,
+    "RH": 0.6703
+  },
+  "drifted_features": [
+    "NOx(GT)",
+    "NO2(GT)",
+    "T",
+    "RH"
+  ]
+}
