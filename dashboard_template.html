@@ -267,6 +267,11 @@ footer {
 <p id="city-live">Select city for live air quality.</p></section>
 <section class="card"><h2>All Members · Dashboard Integration</h2><p>Predicted CO · Category · Anomaly status · Explanation</p><p id="explain"></p>
 <p><span class="tag">Historical dataset results</span><span class="tag warn">Not live Mysuru readings</span><span class="tag">OpenAQ can supply live local data later</span></p></section>
+<section class="card"><h2>Ask VayuMitra</h2>
+<p>Ask in plain words: should I go for a run, wear mask, open windows, kids play outside?</p>
+<input id="q" placeholder="Ask about today's air" style="width:70%;padding:10px">
+<button onclick="askBot()" style="padding:10px 16px">Ask</button>
+<p id="bot"></p></section>
 </main>
 <footer>Deliverables: cleaned data, train.py, saved models (.pkl), metrics.json, this dashboard. Limitations: sensor drift, missing values removed, CO category thresholds documented in train.py, historical Italy data does not equal local conditions.</footer>
 <script>
@@ -282,6 +287,14 @@ fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&lon
 .then(r=>r.json()).then(d=>{const c=d.current;
 document.getElementById('city-live').innerHTML=`Live ${c.time.replace('T',' ')} · PM2.5 <b>${c.pm2_5}</b> · PM10 <b>${c.pm10}</b> · CO <b>${c.carbon_monoxide}</b> µg/m³ · NO₂ <b>${c.nitrogen_dioxide}</b> · Ozone <b>${c.ozone}</b> µg/m³`;})
 .catch(()=>{document.getElementById('city-live').textContent='Live fetch failed.';});};
+window.askBot=function(){const q=document.getElementById('q').value.toLowerCase();
+const v=document.getElementById('plain').textContent;
+let a=v;
+if(q.includes('mask'))a=v+' Mask advice follows live PM2.5 verdict above.';
+else if(q.includes('run')||q.includes('exercise')||q.includes('play'))a=v+' Outdoor exercise advice follows live verdict.';
+else if(q.includes('window'))a=v+' Window advice follows live verdict.';
+else if(q.includes('model')||q.includes('accuracy')||q.includes('r2'))a='Random Forest R2 0.9257, classification accuracy 88.9%, anomaly 209 episodes, time-split R2 0.8323.';
+document.getElementById('bot').innerHTML='<b>VayuMitra:</b> '+a;};
 const m=__METRICS__;
 const rf=m.regression.RandomForest, lr=m.regression.LinearRegression;
 document.getElementById('kpis').innerHTML=[
