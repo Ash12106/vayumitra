@@ -1,4 +1,5 @@
 models/*.pkl
+.env
 data/*.xlsx
 data/*.zip
 __pycache__/

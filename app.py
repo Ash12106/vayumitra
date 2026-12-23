@@ -151,29 +151,12 @@ def predict(reading: SensorReading):
 
 
 class ChatQuestion(BaseModel):
-    question: str
-    live_context: str = ""
+    question: str = Field(min_length=1, max_length=1000)
+    live_context: str | dict | None = None
 
 
 @app.post("/chat")
 def chat(body: ChatQuestion):
-    """Gemini chatbot grounded in live context and recorded metrics."""
-    import os, urllib.request, json as _json
-    key = os.environ.get("GEMINI_API_KEY", "")
-    if not key:
-        return {"answer": "Chatbot key not configured on server yet."}
-    prompt = ("You are VayuMitra, plain-language air quality assistant. "
-              "Answer only from this live context and metrics, never invent numbers. "
-              f"Live: {body.live_context} Metrics: {METRICS}. "
-              f"Question: {body.question}")
-    req = urllib.request.Request(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        data=_json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = _json.load(resp)
-    except Exception as exc:
-        log.exception("gemini chat failed")
-        return {"answer": "Chatbot temporarily unavailable. Use live verdict above."}
-    return {"answer": data["candidates"][0]["content"]["parts"][0]["text"]}
+    """Answer from the selected reading, with a local fallback if providers fail."""
+    from omni_chat import answer_chat
+    return answer_chat(body.question, body.live_context)

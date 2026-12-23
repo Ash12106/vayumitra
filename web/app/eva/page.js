@@ -1,16 +1,44 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { answerFromVerifiedReadings, cities, useLiveAir } from "../../components/useLiveAir";
+import { answerFromVerifiedReadings, cities } from "../../components/useLiveAir";
+import { backendRequest } from "../../lib/backendApi";
+import { fetchAirQuality } from "../../lib/openMeteoAir";
 
 const STORAGE_KEY = "vayumitra-eva-conversations-v1";
+const COORDINATES = {
+  Mysuru: [12.2958, 76.6394], Bengaluru: [12.9716, 77.5946],
+  Delhi: [28.6139, 77.2090], Mumbai: [19.0760, 72.8777],
+};
 
 function makeId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function EvaPage() {
-  const { city, setCity, reading, status, refreshNow } = useLiveAir();
+  const [city, setCity] = useState(cities[0]);
+  const [reading, setReading] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [refresh, setRefresh] = useState(0);
+  const [pending, setPending] = useState(false);
+  const refreshNow = () => setRefresh(value => value + 1);
+  useEffect(() => {
+    const controller = new AbortController();
+    const [latitude, longitude] = COORDINATES[city];
+    setReading(null);
+    setStatus("loading");
+    fetchAirQuality({ latitude, longitude }, controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return;
+        const estimate = data.india_aqi_estimate;
+        const indices = Object.entries(estimate?.subindices || {});
+        const dominant = indices.sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+        setReading({ ...data.current, location: city, country: "India", aqi: estimate?.value ?? null,
+          category: estimate?.category || "Unavailable", dominant_pollutant: dominant });
+        setStatus("ready");
+      }).catch(() => { if (!controller.signal.aborted) setStatus("unavailable"); });
+    return () => controller.abort();
+  }, [city, refresh]);
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [draft, setDraft] = useState("");
@@ -43,13 +71,13 @@ export default function EvaPage() {
     setHistoryOpen(false);
   }
 
-  function sendMessage(event) {
+  async function sendMessage(event) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text) return;
+    if (!text || pending) return;
     const now = new Date().toISOString();
     const userMessage = { id: makeId(), role: "user", text, createdAt: now };
-    const assistantMessage = { id: makeId(), role: "assistant", text: answerFromVerifiedReadings(text, reading, status), createdAt: now };
+    const assistantMessage = { id: makeId(), role: "assistant", text: "Thinking…", createdAt: now };
     const existing = activeConversation;
     const id = existing?.id || makeId();
     const next = {
@@ -62,6 +90,33 @@ export default function EvaPage() {
     setActiveId(id);
     setDraft("");
     setHistoryOpen(false);
+    setPending(true);
+    const current = status === "ready" && reading?.location === city ? reading : null;
+    const context = current ? { city, aqi: current.aqi, category: current.category,
+      dominant_pollutant: current.dominant_pollutant, pm2_5: current.pm2_5, pm10: current.pm10,
+      nitrogen_dioxide: current.nitrogen_dioxide, ozone: current.ozone,
+      carbon_monoxide: current.carbon_monoxide, sulphur_dioxide: current.sulphur_dioxide,
+      timestamp: current.time, aqi_scale: "CPCB-style estimate from Open-Meteo model data" } : {};
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 125000);
+    let answer, source;
+    try {
+      const result = await backendRequest("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text, live_context: context }), signal: controller.signal });
+      if (!result?.answer) throw new Error("Chat unavailable");
+      answer = result.answer;
+      source = result.source;
+    } catch {
+      answer = /\baqi\b/i.test(text) && current?.aqi != null
+        ? `The estimated AQI for ${city} is ${current.aqi} (${current.category}).`
+        : answerFromVerifiedReadings(text, current, current ? "ready" : "unavailable");
+      source = "offline-fallback";
+    } finally {
+      clearTimeout(timer);
+      setPending(false);
+    }
+    setConversations(previous => previous.map(item => item.id !== id ? item : { ...item,
+      messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, text: answer, source } : message) }));
   }
 
   return <section className="eva-page" aria-labelledby="eva-title">
@@ -89,22 +144,22 @@ export default function EvaPage() {
         <header className="chat-header">
           <button type="button" className="history-toggle" onClick={() => setHistoryOpen(open => !open)} aria-expanded={historyOpen} aria-controls="eva-history">History</button>
           <div className="eva-avatar" aria-hidden="true">E</div>
-          <div className="chat-agent-title"><strong>E.V.A</strong><span>{status === "ready" ? `Open-Meteo · ${reading.location}` : status === "loading" ? "Fetching verified readings…" : "Live readings unavailable"}</span></div>
+          <div className="chat-agent-title"><strong>E.V.A</strong><span>{status === "ready" && reading ? `Open-Meteo · ${reading.location}${reading.aqi != null ? ` · India AQI estimate ${reading.aqi}` : ""}` : status === "loading" ? "Fetching verified readings…" : "Live readings unavailable"}</span></div>
           <span className={`connection-dot ${status}`} aria-label={`Live data ${status}`} />
         </header>
 
         <div className="chat-messages" aria-live="polite">
           {activeConversation?.messages?.length ? activeConversation.messages.map(message => <article className={`chat-message ${message.role === "user" ? "chat-message-user" : "chat-message-eva"}`} key={message.id}>
             {message.role === "assistant" && <span className="message-avatar" aria-hidden="true">E</span>}
-            <div className="message-content"><span className="message-author">{message.role === "assistant" ? "E.V.A" : "You"}</span><p>{message.text}</p></div>
-          </article>) : <div className="chat-welcome"><span className="welcome-mark">E</span><p className="eyebrow">ENVIRONMENTAL VERIFIED ASSISTANT</p><h2>Ask about a live reading.</h2><p>E.V.A can report PM2.5, PM10, carbon monoxide, nitrogen dioxide, and ozone from the current Open-Meteo response. It won’t infer health advice or answer from missing data.</p><div className="welcome-example">Try: “What is the PM2.5 reading?”</div></div>}
+            <div className="message-content"><span className="message-author">{message.role === "assistant" ? "E.V.A" : "You"}</span><p>{message.text}</p>{message.source && <small>Source · {message.source}</small>}</div>
+          </article>) : <div className="chat-welcome"><span className="welcome-mark">E</span><p className="eyebrow">ENVIRONMENTAL VERIFIED ASSISTANT</p><h2>Ask about a live reading.</h2><p>E.V.A can explain the selected Open-Meteo readings and offer general outdoor guidance. Missing readings are reported as unavailable.</p><div className="welcome-example">Try: “What is the PM2.5 reading?”</div></div>}
         </div>
 
         <form className="chat-composer" onSubmit={sendMessage}>
           <label className="visually-hidden" htmlFor="eva-message">Message E.V.A</label>
           <input id="eva-message" value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask E.V.A about a pollutant reading…" autoComplete="off" />
-          <button type="submit" disabled={!draft.trim()} aria-label="Send message">Send</button>
-          <p>Answers use only the latest verified reading. Conversation history stays in this browser.</p>
+          <button type="submit" disabled={!draft.trim() || pending} aria-label="Send message">{pending ? "Thinking…" : "Send"}</button>
+          <p>Questions and the selected reading are sent to the assistant. Conversation history stays in this browser.</p>
         </form>
       </div>
     </div>
