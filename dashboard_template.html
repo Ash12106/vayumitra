@@ -254,6 +254,8 @@ footer {
 <label>CO concentration mg/m³ <b id="cov">2.2</b></label>
 <input type="range" min="0" max="12" step="0.1" value="2.2" style="width:100%" oninput="document.getElementById('cov').textContent=this.value;document.getElementById('risk').textContent=Math.min(10,Math.round(this.value/1.2))+'/10';document.getElementById('adv').textContent=this.value<=2?'Air quality satisfactory.':this.value<=4?'Sensitive groups reduce prolonged outdoor exertion.':this.value<=10?'Everyone reduce outdoor exertion, wear a mask.':'Avoid outdoor activity, health alert.';document.getElementById('cat').textContent=this.value<=2?'Good':this.value<=4?'Moderate':this.value<=10?'Poor':'Severe'">
 <p>Health Risk Score: <b id="risk">4/10</b></p><p>Health advisory: <b id="adv">Sensitive groups reduce prolonged outdoor exertion.</b></p><p>Category: <b id="cat">Moderate</b> · Time-split validation (train first 80% hours, test last 20%, no future leakage): R² <b id="ts"></b></p></section>
+<section class="card"><h2>Confusion matrix + EDA</h2><div id="cm"></div>
+<p>Clean rows from 9,471 raw after removing -200 missing markers. Severe category only 5 rows, macro F1 honest limit. Top driver PT08.S2(NMHC), permutation importance in metrics.</p></section>
 <section class="card"><h2>Member 3 · Pollution-pattern clusters</h2><div id="clusters"></div></section>
 <section class="card"><h2>Member 4 · Integrated explanation</h2><p id="explain"></p>
 <p><span class="tag">Historical dataset results</span><span class="tag warn">Not live Mysuru readings</span><span class="tag">OpenAQ can supply live local data later</span></p></section>
@@ -283,6 +285,7 @@ const c=m.classification;
 document.getElementById('clf').innerHTML=`<p>Accuracy <b>${(c.accuracy*100).toFixed(1)}%</b>, macro F1 <b>${c.macro_F1}</b>. Thresholds mg/m³: Good ≤2, Moderate 2–4, Poor 4–10, Severe &gt;10.</p>
 <table><tr><th>Category</th><th>Rows</th></tr>${Object.entries(c.class_counts).map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>
 <p>Anomaly mean CO <b>${m.anomaly.mean_CO_anomaly}</b> vs normal <b>${m.anomaly.mean_CO_normal}</b> mg/m³, so flagged episodes really are dirtier air.</p>`;
+document.getElementById('cm').innerHTML='<table><tr><th></th>'+c.labels.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+c.confusion_matrix.map((r,i)=>'<tr><td><b>'+c.labels[i]+'</b></td>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>';
 document.getElementById('clusters').innerHTML=`<table><tr><th>Profile</th><th>Rows</th><th>Mean CO</th><th>Mean NO₂</th><th>Temp</th><th>Humidity</th></tr>
 ${m.clusters.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.n}</td><td>${x.mean_CO}</td><td>${x.mean_NO2}</td><td>${x.mean_T}°C</td><td>${x.mean_RH}%</td></tr>`).join('')}</table>`;
 document.getElementById('explain').textContent=`Latest historical reading: CO ${m.latest['CO(GT)']} mg/m³, predicted ${m.latest.predicted_CO}, category ${m.latest.category}, profile ${m.latest.profile}, anomaly ${m.latest.anomaly?'yes':'no'}. Prediction error on test data averages ${rf.MAE} mg/m³, so treat values near a category boundary as uncertain.`;
