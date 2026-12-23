@@ -257,6 +257,12 @@ footer {
 <section class="card"><h2>Confusion matrix + EDA</h2><div id="cm"></div>
 <p>Clean rows from 9,471 raw after removing -200 missing markers. Severe category only 5 rows, macro F1 honest limit. Top driver PT08.S2(NMHC), permutation importance in metrics.</p></section>
 <section class="card"><h2>Member 3 · Pollution-pattern clusters</h2><div id="clusters"></div></section>
+<section class="card"><h2>Real-world use cases</h2>
+<p><b>Schools:</b> cancel outdoor sports when category Poor. <b>Hospitals:</b> asthma advisory for sensitive patients. <b>Traffic police:</b> deploy at high-CO junctions during anomaly episodes. <b>Factories:</b> emission audit when cluster = Severe episode. <b>Citizens:</b> mask and route advice from Health Risk Score.</p>
+<label>Live city <select id="city" onchange="loadCity(this.value)">
+<option value="12.2958,76.6394">Mysuru</option><option value="12.9716,77.5946">Bengaluru</option>
+<option value="28.6139,77.2090">Delhi</option><option value="19.0760,72.8777">Mumbai</option></select></label>
+<p id="city-live">Select city for live air quality.</p></section>
 <section class="card"><h2>Member 4 · Integrated explanation</h2><p id="explain"></p>
 <p><span class="tag">Historical dataset results</span><span class="tag warn">Not live Mysuru readings</span><span class="tag">OpenAQ can supply live local data later</span></p></section>
 </main>
@@ -267,6 +273,11 @@ fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=12.2958&lo
 document.getElementById('live-badge').textContent='LIVE '+c.time.replace('T',' ');
 document.getElementById('live').innerHTML=`PM2.5 <b>${c.pm2_5}</b> µg/m³ · PM10 <b>${c.pm10}</b> · CO <b>${c.carbon_monoxide}</b> µg/m³ (${(c.carbon_monoxide/1000).toFixed(3)} mg/m³) · NO₂ <b>${c.nitrogen_dioxide}</b> · Ozone <b>${c.ozone}</b> µg/m³. Source Open-Meteo, fetched at page load. Model metrics below are historical UCI, kept separate.`;})
 .catch(()=>{document.getElementById('live').textContent='Live fetch failed, check network.';});
+window.loadCity=function(v){const [lat,lon]=v.split(',');
+fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone&timezone=Asia%2FKolkata`)
+.then(r=>r.json()).then(d=>{const c=d.current;
+document.getElementById('city-live').innerHTML=`Live ${c.time.replace('T',' ')} · PM2.5 <b>${c.pm2_5}</b> · PM10 <b>${c.pm10}</b> · CO <b>${c.carbon_monoxide}</b> µg/m³ · NO₂ <b>${c.nitrogen_dioxide}</b> · Ozone <b>${c.ozone}</b> µg/m³`;})
+.catch(()=>{document.getElementById('city-live').textContent='Live fetch failed.';});};
 const m=__METRICS__;
 const rf=m.regression.RandomForest, lr=m.regression.LinearRegression;
 document.getElementById('kpis').innerHTML=[
