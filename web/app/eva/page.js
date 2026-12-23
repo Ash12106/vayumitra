@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { answerFromVerifiedReadings, cities } from "../../components/useLiveAir";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { cities } from "../../components/useLiveAir";
 import { backendRequest } from "../../lib/backendApi";
 import { fetchAirQuality } from "../../lib/openMeteoAir";
 
@@ -44,13 +44,20 @@ export default function EvaPage() {
   const [draft, setDraft] = useState("");
   const [historyReady, setHistoryReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const messagesRef = useRef(null);
   const activeConversation = useMemo(() => conversations.find(item => item.id === activeId) || null, [conversations, activeId]);
+
+  useEffect(() => {
+    if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+  }, [activeConversation]);
 
   useEffect(() => {
     try {
       const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
       if (Array.isArray(stored)) {
-        const valid = stored.filter(item => item && typeof item.id === "string" && Array.isArray(item.messages) && typeof item.title === "string");
+        const valid = stored.filter(item => item && typeof item.id === "string" && Array.isArray(item.messages) && typeof item.title === "string")
+          .map(item => ({ ...item, messages: item.messages.map(message => message.text === "Thinking…"
+            ? { ...message, text: "The previous response was interrupted. Please ask again.", source: "service-unavailable" } : message) }));
         setConversations(valid);
         if (valid[0]) setActiveId(valid[0].id);
       }
@@ -91,26 +98,20 @@ export default function EvaPage() {
     setDraft("");
     setHistoryOpen(false);
     setPending(true);
-    const current = status === "ready" && reading?.location === city ? reading : null;
-    const context = current ? { city, aqi: current.aqi, category: current.category,
-      dominant_pollutant: current.dominant_pollutant, pm2_5: current.pm2_5, pm10: current.pm10,
-      nitrogen_dioxide: current.nitrogen_dioxide, ozone: current.ozone,
-      carbon_monoxide: current.carbon_monoxide, sulphur_dioxide: current.sulphur_dioxide,
-      timestamp: current.time, aqi_scale: "CPCB-style estimate from Open-Meteo model data" } : {};
+    const history = (existing?.messages || []).filter(message => message.text !== "Thinking…")
+      .slice(-6).map(({ role, text }) => ({ role, text: text.slice(0, 1000) }));
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 125000);
+    const timer = setTimeout(() => controller.abort(), 45000);
     let answer, source;
     try {
       const result = await backendRequest("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text, live_context: context }), signal: controller.signal });
+        body: JSON.stringify({ question: text, city, history }), signal: controller.signal });
       if (!result?.answer) throw new Error("Chat unavailable");
       answer = result.answer;
       source = result.source;
     } catch {
-      answer = /\baqi\b/i.test(text) && current?.aqi != null
-        ? `The estimated AQI for ${city} is ${current.aqi} (${current.category}).`
-        : answerFromVerifiedReadings(text, current, current ? "ready" : "unavailable");
-      source = "offline-fallback";
+      answer = "E.V.A couldn’t reach the chat service. Please try again or refresh the reading.";
+      source = "service-unavailable";
     } finally {
       clearTimeout(timer);
       setPending(false);
@@ -148,7 +149,7 @@ export default function EvaPage() {
           <span className={`connection-dot ${status}`} aria-label={`Live data ${status}`} />
         </header>
 
-        <div className="chat-messages" aria-live="polite">
+        <div className="chat-messages" aria-live="polite" ref={messagesRef}>
           {activeConversation?.messages?.length ? activeConversation.messages.map(message => <article className={`chat-message ${message.role === "user" ? "chat-message-user" : "chat-message-eva"}`} key={message.id}>
             {message.role === "assistant" && <span className="message-avatar" aria-hidden="true">E</span>}
             <div className="message-content"><span className="message-author">{message.role === "assistant" ? "E.V.A" : "You"}</span><p>{message.text}</p>{message.source && <small>Source · {message.source}</small>}</div>
@@ -157,9 +158,9 @@ export default function EvaPage() {
 
         <form className="chat-composer" onSubmit={sendMessage}>
           <label className="visually-hidden" htmlFor="eva-message">Message E.V.A</label>
-          <input id="eva-message" value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask E.V.A about a pollutant reading…" autoComplete="off" />
+          <input id="eva-message" value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask E.V.A about a pollutant reading…" autoComplete="off" maxLength={1000} />
           <button type="submit" disabled={!draft.trim() || pending} aria-label="Send message">{pending ? "Thinking…" : "Send"}</button>
-          <p>Questions and the selected reading are sent to the assistant. Conversation history stays in this browser.</p>
+          <p>Questions and recent messages may be sent to the configured AI provider. E.V.A fetches readings for the selected or named city.</p>
         </form>
       </div>
     </div>
