@@ -52,6 +52,13 @@ export default function ModelsPage() {
   return <>
     <section className="page-heading"><p className="eyebrow">EVERY MODEL · ONE PAGE · JURY VIEW</p><h1>Model details</h1>
       <p className="intro-copy">Regression, classification, anomaly detection and clustering on {metrics.rows_clean.toLocaleString()} clean historical rows ({metrics.dataset}), plus the live graph. Every number below reads from the committed metrics.json.</p></section>
+    <div className="model-stats" style={{margin:"0 0 18px"}}>
+      {[["Clean observations", metrics.rows_clean.toLocaleString(), "Historical UCI rows"],
+        ["Random Forest R\u00b2", formatMetric(metrics.regression.RandomForest.R2, 4), "Repository regression result"],
+        ["Classification accuracy", `${formatMetric(cls.accuracy * 100, 1)}%`, "CO band classifier"],
+        ["Time split R\u00b2", formatMetric(ts.R2, 4), "Later observations held out"]].map(([label, value, note]) =>
+        <div className="model-stat" key={label}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>)}
+    </div>
     <ModelSectionViewer sections={[
       { id: "method", label: "Methodology", content: (
         <article className="surface" style={full}><Head eyebrow="METHODOLOGY" title="How VayuMitra was built" index="00" />
