@@ -1,3 +1,4 @@
+import SystemArchitecture from "../../components/SystemArchitecture";
 import Link from "next/link";
 import { formatMetric, metrics } from "../../lib/metrics";
 import LiveModelGraph from "../../components/LiveModelGraph";
@@ -64,29 +65,11 @@ export default function ModelsPage() {
           <li><strong>Live layer:</strong> Open-Meteo current readings and India AQI estimate, kept separate from historical training data and labelled as estimates.</li>
         <p className="card-description"><strong>What:</strong> step-by-step build flow. <strong>Why:</strong> jury can trace raw data to final dashboard, no hidden steps.</p></ol><Flow steps={["Raw UCI hourly rows","Clean -200 / drop NMHC","6,941 rows · 11 features","Train 4 models","Validate time-split","metrics.json + FastAPI","Dashboard + E.V.A"]}/></article>
 
-      <article className="surface" style={full}><Head eyebrow="SYSTEM ARCHITECTURE" title="Architecture diagram" index="01" />
-        <p className="card-description"><strong>What:</strong> system architecture. <strong>Why:</strong> shows historical training and live data stay separate, then meet only in dashboard.</p><svg viewBox="0 0 760 330" style={{ width: "100%", marginTop: 12 }} role="img" aria-label="Architecture: UCI and Open-Meteo data flow through cleaning and four ML models to metrics and FastAPI, then Next.js dashboard and E.V.A to the user">
-          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0e7c86" /></marker></defs>
-          {[
-            [10, 30, "UCI Air Quality", "historical 2004-2005"],
-            [10, 170, "Open-Meteo API", "live readings + AQI"],
-            [200, 30, "Cleaning", "-200 removed · 6,941 rows"],
-            [390, 10, "Regression", "Random Forest"],
-            [390, 80, "Classification", "CO bands"],
-            [390, 150, "Anomaly", "Isolation Forest"],
-            [390, 220, "Clustering", "KMeans profiles"],
-            [200, 170, "Live layer", "CPCB AQI estimate"],
-            [570, 80, "metrics.json", "+ FastAPI /predict"],
-            [570, 200, "Next.js dashboard", "+ E.V.A chat"],
-          ].map(([x, y, t, s]) => <g key={t}><rect x={x} y={y} width="160" height="56" rx="8" fill="#eef7f8" stroke="#0e7c86" /><text x={x + 80} y={y + 24} textAnchor="middle" fontSize="16" fontWeight="800" fill="#123">{t}</text><text x={x + 80} y={y + 42} textAnchor="middle" fontSize="12.5" fill="#334155">{s}</text></g>)}
-          {[
-            "M170 58 L196 58", "M360 58 L386 38", "M360 62 L386 108", "M360 66 L386 178", "M360 70 L386 248",
-            "M170 198 L196 198", "M360 198 L566 228", "M550 38 L620 76", "M550 108 L640 76", "M550 178 L660 92", "M550 248 L680 136",
-            "M650 136 L650 196",
-          ].map(d => <path key={d} d={d} stroke="#0e7c86" strokeWidth="2" fill="none" markerEnd="url(#arr)" />)}
-          <text x="650" y="285" textAnchor="middle" fontSize="12" fontWeight="700" fill="#123">→ User: jury, public, E.V.A answers</text>
-        </svg>
-        <p className="card-description">Two data paths, never mixed: historical UCI trains and validates the four models; live Open-Meteo feeds current readings. Results ship through metrics.json and FastAPI into the Next.js dashboard.</p></article>
+      <article className="surface architecture-card" style={full}>
+        <Head eyebrow="SYSTEM ARCHITECTURE" title="Architecture diagram" index="01" />
+        <p className="card-description">Follow the historical training pipeline and the live air quality feed to the dashboard.</p>
+        <SystemArchitecture />
+      </article>
 
       <article className="surface chart-card" style={full}><Head eyebrow="LIVE GRAPH · OPEN-METEO" title="Live PM2.5 graph" index="02" /><p className="card-description"><strong>What:</strong> live PM2.5 graph from Open-Meteo. <strong>Why:</strong> proves current air, separate from historical model training.</p><LiveModelGraph /></article>
 
