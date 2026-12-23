@@ -20,9 +20,15 @@ export default function Home() {
     : live.pm2_5 <= 60 ? "Okay for most people. Sensitive people, take it easy outdoors."
     : live.pm2_5 <= 90 ? "Wear a mask outside. Skip heavy outdoor exercise." : "Stay indoors if you can. Keep windows closed.";
   const cat = co <= 2 ? "Good" : co <= 4 ? "Moderate" : co <= 10 ? "Poor" : "Severe";
-  const ask = () => setBot(q.toLowerCase().includes("model") || q.toLowerCase().includes("accuracy")
-    ? `Random Forest R2 ${metrics.regression.RandomForest.R2}, classification accuracy ${(metrics.classification.accuracy*100).toFixed(1)}%, anomaly ${metrics.anomaly.n_anomaly} episodes.`
-    : verdict);
+  const ask = async () => {
+    const allowed = /air|pollution|mask|run|window|kid|outside|model|accuracy|co|pm|health|exercise|play/i.test(q);
+    if (!allowed) { setBot("I only answer air quality questions for VayuMitra."); return; }
+    try {
+      const r = await fetch("https://vayumitra-api.onrender.com/chat", {method:"POST",headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({question:q, live_context: JSON.stringify(live)})});
+      const d = await r.json(); setBot(d.answer || verdict);
+    } catch { setBot(verdict); }
+  };
   const card = {background:"#fff",border:"1px solid #e2e6df",borderRadius:20,padding:24,boxShadow:"0 8px 30px rgba(16,22,19,.06)"};
   return <main style={{maxWidth:1180,margin:"0 auto",padding:"32px 20px 64px"}}>
     <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:28}}>
@@ -32,7 +38,7 @@ export default function Home() {
         {cities.map(c=><option key={c[0]}>{c[0]}</option>)}
       </select>
     </header>
-    <section style={{...card,background:"#0f766e",color:"#fff",padding:36}}>
+    <section style={{...card,background:"#080808",color:"#fff",padding:36}}>
       <div style={{opacity:.85,fontSize:14}}>LIVE {city[0].toUpperCase()} {live ? live.time.replace("T"," ") : ""}</div>
       <h2 style={{fontSize:34,margin:"12px 0"}}>{verdict}</h2>
       {live && <div style={{display:"flex",gap:28,flexWrap:"wrap",fontSize:18}}>
