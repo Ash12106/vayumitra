@@ -1,8 +1,9 @@
 # E.V.A deployment
 
-The E.V.A page calls the FastAPI `/chat` endpoint. It sends the selected
-Open-Meteo model reading, including the India AQI estimate when available.
-The reading is not an official station measurement.
+The E.V.A page calls the FastAPI `/chat` endpoint. The API fetches the selected
+or explicitly named city's Open-Meteo model reading. Direct AQI and pollutant
+questions use that reading without requiring an AI provider. These readings
+are model estimates, not official station measurements.
 
 ## Render
 
@@ -18,7 +19,11 @@ In the Render dashboard, open the **vayumitra-api** web service, then
 Keep the frontend's `NEXT_PUBLIC_VAYUMITRA_API_URL` pointed at the API service
 URL. Provider keys belong only in the API service environment. After the API
 redeploys, open `/eva` and ask about the selected city's AQI. The reply shows
-its provider source. `offline-fallback` means a reading-based reply was used.
+its provider source. `open-meteo-model` identifies a direct reading.
+`offline-fallback` identifies local guidance when an AI explanation was unavailable.
+To verify the AI provider, ask “Why can air pollution affect breathing?” and
+check for the Gemini or OmniRoute source. An unavailable provider can reflect
+configuration, connectivity, quota or model availability issues.
 
 ## Local preview
 

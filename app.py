@@ -161,13 +161,21 @@ def predict(reading: SensorReading):
             "data_note": "Historical UCI model, not live local reading"}
 
 
+class ChatTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(max_length=1000)
+
+
 class ChatQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+    city: str | None = Field(default=None, max_length=80)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=6)
     live_context: str | dict | None = None
 
 
 @app.post("/chat")
 def chat(body: ChatQuestion):
     """Answer from the selected reading, with a local fallback if providers fail."""
-    from omni_chat import answer_chat
-    return answer_chat(body.question, body.live_context)
+    from omni_chat import chat_for_city
+    city = body.city or (body.live_context.get("city") if isinstance(body.live_context, dict) else None)
+    return chat_for_city(body.question, city, [turn.model_dump() for turn in body.history])
