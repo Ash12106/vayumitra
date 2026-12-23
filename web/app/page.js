@@ -21,54 +21,80 @@ export default function Home() {
     : live.pm2_5 <= 90 ? "Wear a mask outside. Skip heavy outdoor exercise." : "Stay indoors if you can. Keep windows closed.";
   const cat = co <= 2 ? "Good" : co <= 4 ? "Moderate" : co <= 10 ? "Poor" : "Severe";
   const ask = async () => {
-    const allowed = /air|pollution|mask|run|window|kid|outside|model|accuracy|co|pm|health|exercise|play/i.test(q);
-    if (!allowed) { setBot("I only answer air quality questions for VayuMitra."); return; }
+    if (!/air|pollution|mask|run|window|kid|outside|model|accuracy|co|pm|health|exercise|play/i.test(q)) {
+      setBot("I only answer air quality questions for VayuMitra."); return;
+    }
     try {
       const r = await fetch("https://vayumitra-api.onrender.com/chat", {method:"POST",headers:{"Content-Type":"application/json"},
         body: JSON.stringify({question:q, live_context: JSON.stringify(live)})});
       const d = await r.json(); setBot(d.answer || verdict);
     } catch { setBot(verdict); }
   };
-  const card = {background:"#fff",border:"1px solid #e2e6df",borderRadius:20,padding:24,boxShadow:"0 8px 30px rgba(16,22,19,.06)"};
-  return <main style={{maxWidth:1180,margin:"0 auto",padding:"32px 20px 64px"}}>
-    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:28}}>
-      <div><div style={{fontSize:13,letterSpacing:2,color:"#0f766e",fontWeight:700}}>VAYUMITRA</div>
-      <h1 style={{fontSize:44,lineHeight:1.05,margin:"8px 0"}}>What should I <GradientText>do now?</GradientText></h1></div>
-      <select value={city[0]} onChange={e=>setCity(cities.find(c=>c[0]===e.target.value))} style={{padding:"12px 16px",borderRadius:999,border:"1px solid #cbd5d1"}}>
-        {cities.map(c=><option key={c[0]}>{c[0]}</option>)}
-      </select>
+  const card = {background:"#fff",border:"1px solid #dadada",borderRadius:16,padding:24};
+  const pts = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.actual*18}`).join(" ");
+  const pred = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.predicted*18}`).join(" ");
+  return <main style={{maxWidth:1100,margin:"0 auto",padding:"28px 20px 64px",background:"#f5f5f3"}}>
+    <header style={{display:"flex",justifyContent:"space-between",borderBottom:"1px solid #dadada",paddingBottom:16}}>
+      <b style={{fontSize:22,letterSpacing:-1}}>● VayuMitra</b><span style={{fontSize:11,letterSpacing:2}}>AIR QUALITY INTELLIGENCE</span>
     </header>
-    <section style={{...card,background:"#080808",color:"#fff",padding:36}}>
-      <div style={{opacity:.85,fontSize:14}}>LIVE {city[0].toUpperCase()} {live ? live.time.replace("T"," ") : ""}</div>
-      <h2 style={{fontSize:34,margin:"12px 0"}}>{verdict}</h2>
-      {live && <div style={{display:"flex",gap:28,flexWrap:"wrap",fontSize:18}}>
-        <span>PM2.5 <b>{live.pm2_5}</b></span><span>PM10 <b>{live.pm10}</b></span>
-        <span>CO <b>{live.carbon_monoxide}</b> µg/m³</span><span>NO₂ <b>{live.nitrogen_dioxide}</b></span><span>Ozone <b>{live.ozone}</b></span>
-      </div>}
-      <p style={{opacity:.85}}>Source Open-Meteo, fetched at page load. No hardcoded live values.</p>
+    <section style={{textAlign:"center",padding:"54px 10px"}}>
+      <div style={{fontSize:11,letterSpacing:2}}>● PROJECT VAYUMITRA · ML HACKATHON</div>
+      <h1 style={{fontSize:"clamp(42px,7vw,84px)",lineHeight:.98,letterSpacing:-3,margin:"16px 0"}}>Smart air pollution<br/>prediction, <GradientText>explained.</GradientText></h1>
+      <p style={{color:"#666",maxWidth:640,margin:"auto"}}>Historical UCI Air Quality data (2004–2005), not live local readings. Regression predicts CO, classification bands air quality, anomaly detection flags unusual episodes, clustering groups pollution profiles.</p>
     </section>
-    <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:16,margin:"20px 0"}}>
-      {[["Random Forest R²",metrics.regression.RandomForest.R2],["Classification accuracy",(metrics.classification.accuracy*100).toFixed(1)+"%"],
-        ["Anomaly episodes",metrics.anomaly.n_anomaly],["Time-split R²",metrics.time_split_regression.R2],
-        ["Clean rows",metrics.rows_clean.toLocaleString()],["Health Risk Score",Math.min(10,Math.round(co/1.2))+"/10"]]
-        .map(([k,v])=><AnimatedCard key={k} style={card}><div style={{color:"#64748b",fontSize:14}}>{k}</div><div style={{fontSize:34,fontWeight:800,marginTop:8}}>{typeof v==="number"?<CountUp value={v}/>:v}</div></AnimatedCard>)}
+    <AnimatedCard style={card}>
+      <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:12}}>
+        <h2>Live {city[0]} air quality {live ? "LIVE "+live.time.replace("T"," ") : ""}</h2>
+        <select value={city[0]} onChange={e=>setCity(cities.find(c=>c[0]===e.target.value))} style={{padding:"10px 14px",borderRadius:999}}>
+          {cities.map(c=><option key={c[0]}>{c[0]}</option>)}
+        </select>
+      </div>
+      <h3 style={{fontSize:28}}>{verdict}</h3>
+      {live && <p>PM2.5 <b>{live.pm2_5}</b> · PM10 <b>{live.pm10}</b> · CO <b>{live.carbon_monoxide}</b> µg/m³ · NO₂ <b>{live.nitrogen_dioxide}</b> · Ozone <b>{live.ozone}</b></p>}
+      <p style={{color:"#666"}}>Source Open-Meteo, fetched at page load. Model metrics below are historical UCI, kept separate.</p>
+    </AnimatedCard>
+    <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:14,margin:"16px 0"}}>
+      {[["Clean rows",metrics.rows_clean],["Random Forest R²",metrics.regression.RandomForest.R2],
+        ["MAE mg/m³",metrics.regression.RandomForest.MAE],["Accuracy",(metrics.classification.accuracy*100).toFixed(1)+"%"],
+        ["Anomalies",metrics.anomaly.n_anomaly],["Latest category",metrics.latest.category]]
+        .map(([k,v])=><AnimatedCard key={k} style={card}><div style={{fontSize:30,fontWeight:800}}>{typeof v==="number"?<CountUp value={v}/>:v}</div><div style={{color:"#666",fontSize:13}}>{k}</div></AnimatedCard>)}
+    </section>
+    <AnimatedCard style={card}><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2>
+      <svg viewBox="0 0 860 180" style={{width:"100%"}}><polyline points={pts} fill="none" stroke="#080808" strokeWidth="2"/><polyline points={pred} fill="none" stroke="#e53935" strokeWidth="2"/></svg>
+      <p><span>actual</span> · <span style={{color:"#e53935"}}>predicted</span></p>
+    </AnimatedCard>
+    <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16,margin:"16px 0"}}>
+      <AnimatedCard style={card}><h2>Ash · Pollutant Prediction</h2>
+        <p>Linear R² {metrics.regression.LinearRegression.R2} · Random Forest R² {metrics.regression.RandomForest.R2}, MAE {metrics.regression.RandomForest.MAE}</p>
+        <h3>Top drivers</h3>{Object.entries(metrics.feature_importance).slice(0,5).map(([k,v])=><p key={k}>{k} {(v*100).toFixed(1)}%</p>)}
+      </AnimatedCard>
+      <AnimatedCard style={card}><h2>Afnan · Air-Quality Classification</h2>
+        <p>Accuracy {(metrics.classification.accuracy*100).toFixed(1)}%, macro F1 {metrics.classification.macro_f1}</p>
+        {Object.entries(metrics.classification.class_counts).map(([k,v])=><p key={k}>{k}: {v}</p>)}
+      </AnimatedCard>
+      <AnimatedCard style={card}><h2>Chiranjeevi · Anomaly Detection</h2>
+        <p>Isolation Forest flagged {metrics.anomaly.n_anomaly}. Anomaly mean CO {metrics.anomaly.mean_co_anomaly} vs normal {metrics.anomaly.mean_co_normal} mg/m³.</p>
+      </AnimatedCard>
+      <AnimatedCard style={card}><h2>Dheeraj · Pollution-Pattern Clustering</h2>
+        {metrics.clusters.map(c=><p key={c.name}>{c.name}: {c.rows} rows, mean CO {c.mean_CO}</p>)}
+      </AnimatedCard>
     </section>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16}}>
-      <div style={card}><h2>CO category checker</h2>
-        <input type="range" min="0" max="12" step="0.1" value={co} onChange={e=>setCo(+e.target.value)} style={{width:"100%"}}/>
-        <p style={{fontSize:22}}>{co.toFixed(1)} mg/m³ · <b>{cat}</b></p>
-        <p>{cat==="Good"?"Enjoy outdoor activity.":cat==="Moderate"?"Sensitive groups reduce prolonged exertion.":cat==="Poor"?"Wear mask, limit outdoor exercise.":"Avoid outdoor activity."}</p>
-      </div>
-      <div style={card}><h2>Ask VayuMitra</h2>
+      <AnimatedCard style={card}><h2>Try it: CO category checker</h2>
+        <input type="range" min="0" max="12" step="0.1" value={co} onChange={e=>setCo(+e.target.value)} style={{width:"100%",accentColor:"#e53935"}}/>
+        <p>{co.toFixed(1)} mg/m³ · <b style={{color:"#e53935"}}>{cat}</b> · Health Risk {Math.min(10,Math.round(co/1.2))}/10</p>
+        <p>Time-split validation R² {metrics.time_split_regression.R2}, MAE {metrics.time_split_regression.MAE}</p>
+      </AnimatedCard>
+      <AnimatedCard style={card}><h2>Ask VayuMitra</h2>
         <p>Run, mask, windows, kids outside, model accuracy?</p>
-        <div style={{display:"flex",gap:8}}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ask about today's air" style={{flex:1,padding:12,borderRadius:12,border:"1px solid #cbd5d1"}}/>
-        <button onClick={ask} style={{padding:"12px 18px",borderRadius:12,border:0,background:"#101613",color:"#fff"}}>Ask</button></div>
+        <div style={{display:"flex",gap:8}}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ask about today's air" style={{flex:1,padding:12,borderRadius:12,border:"1px solid #dadada"}}/>
+        <button onClick={ask} style={{padding:"12px 18px",borderRadius:12,border:0,background:"#080808",color:"#fff"}}>Ask</button></div>
         {bot && <p><b>VayuMitra:</b> {bot}</p>}
-      </div>
+      </AnimatedCard>
     </section>
-    <section style={{...card,marginTop:16}}><h2>Four models, one answer</h2>
-      <p>Ash regression · Afnan classification · Chiranjeevi anomaly · Dheeraj clustering. Historical UCI model metrics, live city air kept separate.</p>
-      <p>Clusters: {metrics.clusters.map(c=>`${c.name} CO ${c.mean_CO}`).join(" · ")}</p>
-    </section>
+    <AnimatedCard style={{...card,marginTop:16}}><h2>Confusion matrix + EDA</h2>
+      <pre style={{overflowX:"auto"}}>{JSON.stringify(metrics.classification.confusion_matrix)}</pre>
+      <p>Clean rows from raw after removing -200 markers. Severe category rare, honest limit.</p>
+    </AnimatedCard>
   </main>;
 }
