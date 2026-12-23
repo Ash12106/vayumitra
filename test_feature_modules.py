@@ -44,7 +44,7 @@ def test_open_meteo_fetch_uses_verified_parameters_and_short_cache(monkeypatch):
     assert params["current"] == live_aqi.CURRENT_FIELDS
     assert params["hourly"] == live_aqi.HOURLY_FIELDS
     assert params["past_hours"] == "24"
-    assert params["forecast_hours"] == "25"  # Current-hour point through the +24h point.
+    assert params["forecast_hours"] == "49"  # E.V.A uses +48h; the map retains +24h.
     assert params["timezone"] == "auto"
 
 

@@ -169,6 +169,9 @@ class ChatTurn(BaseModel):
 class ChatQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     city: str | None = Field(default=None, max_length=80)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    forecast_time: str | None = Field(default=None, max_length=32)
     history: list[ChatTurn] = Field(default_factory=list, max_length=6)
     live_context: str | dict | None = None
 
@@ -178,4 +181,5 @@ def chat(body: ChatQuestion):
     """Answer from the selected reading, with a local fallback if providers fail."""
     from omni_chat import chat_for_city
     city = body.city or (body.live_context.get("city") if isinstance(body.live_context, dict) else None)
-    return chat_for_city(body.question, city, [turn.model_dump() for turn in body.history])
+    return chat_for_city(body.question, city, [turn.model_dump() for turn in body.history],
+                         body.forecast_time, body.latitude, body.longitude)

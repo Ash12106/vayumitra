@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cities } from "../../components/useLiveAir";
 import { backendRequest } from "../../lib/backendApi";
 import { fetchAirQuality } from "../../lib/openMeteoAir";
+import EvaForecastPanel from "../../components/EvaForecastPanel";
 
 const STORAGE_KEY = "vayumitra-eva-conversations-v1";
+const LOCATION_KEY = "vayumitra.map.location.v1";
 const COORDINATES = {
   Mysuru: [12.2958, 76.6394], Bengaluru: [12.9716, 77.5946],
   Delhi: [28.6139, 77.2090], Mumbai: [19.0760, 72.8777],
@@ -17,20 +19,36 @@ function makeId() {
 
 export default function EvaPage() {
   const [city, setCity] = useState(cities[0]);
+  const [devicePlace, setDevicePlace] = useState(null);
+  const [locationError, setLocationError] = useState("");
+  const [forecast, setForecast] = useState(null);
+  const [forecastHour, setForecastHour] = useState(3);
   const [reading, setReading] = useState(null);
   const [status, setStatus] = useState("loading");
   const [refresh, setRefresh] = useState(0);
   const [pending, setPending] = useState(false);
   const refreshNow = () => setRefresh(value => value + 1);
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCATION_KEY) || "null");
+      if (Number.isFinite(saved?.latitude) && Math.abs(saved.latitude) <= 90 && Number.isFinite(saved?.longitude) && Math.abs(saved.longitude) <= 180) {
+        setDevicePlace(saved);
+        setCity("Device location");
+      }
+    } catch { /* Location storage is optional. */ }
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
-    const [latitude, longitude] = COORDINATES[city];
+    const [latitude, longitude] = city === "Device location" ? [devicePlace?.latitude, devicePlace?.longitude] : COORDINATES[city];
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return () => controller.abort();
     setReading(null);
+    setForecast(null);
     setStatus("loading");
     fetchAirQuality({ latitude, longitude }, controller.signal)
       .then(data => {
         if (controller.signal.aborted) return;
         const estimate = data.india_aqi_estimate;
+        setForecast({ ...data.pollutant_forecast, timezone: data.timezone });
         const indices = Object.entries(estimate?.subindices || {});
         const dominant = indices.sort((a, b) => b[1] - a[1])[0]?.[0] || null;
         setReading({ ...data.current, location: city, country: "India", aqi: estimate?.value ?? null,
@@ -38,7 +56,26 @@ export default function EvaPage() {
         setStatus("ready");
       }).catch(() => { if (!controller.signal.aborted) setStatus("unavailable"); });
     return () => controller.abort();
-  }, [city, refresh]);
+  }, [city, devicePlace, refresh]);
+
+  function useLocation() {
+    setLocationError("");
+    if (devicePlace) { setCity("Device location"); return; }
+    if (!navigator.geolocation) { setLocationError("Location is unavailable. Choose a city instead."); return; }
+    navigator.geolocation.getCurrentPosition(result => {
+      const place = { name: "Device location", latitude: result.coords.latitude, longitude: result.coords.longitude };
+      try { localStorage.setItem(LOCATION_KEY, JSON.stringify(place)); } catch { setLocationError("Location could not be saved in this browser."); }
+      setDevicePlace(place);
+      setCity("Device location");
+    }, () => setLocationError("Location permission was declined or unavailable. Choose a city instead."),
+    { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+  }
+
+  function forgetLocation() {
+    try { localStorage.removeItem(LOCATION_KEY); } catch { /* Storage may be disabled. */ }
+    setDevicePlace(null);
+    if (city === "Device location") setCity(cities[0]);
+  }
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [draft, setDraft] = useState("");
@@ -78,9 +115,9 @@ export default function EvaPage() {
     setHistoryOpen(false);
   }
 
-  async function sendMessage(event) {
-    event.preventDefault();
-    const text = draft.trim();
+  async function sendMessage(event, options = {}) {
+    event?.preventDefault();
+    const text = (options.text || draft).trim();
     if (!text || pending) return;
     const now = new Date().toISOString();
     const userMessage = { id: makeId(), role: "user", text, createdAt: now };
@@ -95,7 +132,7 @@ export default function EvaPage() {
     };
     setConversations(previous => [next, ...previous.filter(item => item.id !== id)]);
     setActiveId(id);
-    setDraft("");
+    if (!options.text) setDraft("");
     setHistoryOpen(false);
     setPending(true);
     const history = (existing?.messages || []).filter(message => message.text !== "Thinking…")
@@ -105,7 +142,8 @@ export default function EvaPage() {
     let answer, source;
     try {
       const result = await backendRequest("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text, city, history }), signal: controller.signal });
+        body: JSON.stringify({ question: text, city, history, forecast_time: options.time || null,
+          ...(city === "Device location" && devicePlace ? { latitude: devicePlace.latitude, longitude: devicePlace.longitude } : {}) }), signal: controller.signal });
       if (!result?.answer) throw new Error("Chat unavailable");
       answer = result.answer;
       source = result.source;
@@ -125,10 +163,17 @@ export default function EvaPage() {
       <div><p className="eyebrow">VERIFIED AIR QUALITY ASSISTANT</p><h1 id="eva-title">E.V.A</h1><p className="intro-copy">Ask about current pollutant measurements. Every answer stays tied to the selected Open-Meteo reading.</p></div>
       <div className="eva-live-control">
         <label htmlFor="eva-city">Reading location</label>
-        <select id="eva-city" value={city} onChange={event => setCity(event.target.value)}>{cities.map(name => <option key={name} value={name}>{name}</option>)}</select>
+        <select id="eva-city" value={city} onChange={event => setCity(event.target.value)}>{cities.map(name => <option key={name} value={name}>{name}</option>)}{devicePlace && <option value="Device location">Device location</option>}</select>
+        <button type="button" className="quiet-button light-button" onClick={useLocation}>Use my location</button>
+        {devicePlace && <button type="button" className="quiet-button light-button" onClick={forgetLocation}>Forget saved location</button>}
         <button type="button" className="quiet-button light-button" onClick={refreshNow} disabled={status === "loading"}>Refresh</button>
       </div>
+      <p className="eva-location-note">Device coordinates are saved in this browser and sent to the API for Open-Meteo forecasts when you use your location.</p>
+      {locationError && <p role="status" className="aqi-error">{locationError}</p>}
     </div>
+
+    <EvaForecastPanel forecast={forecast} status={status} hour={forecastHour} setHour={setForecastHour} pending={pending}
+      onAsk={point => sendMessage(null, { text: `What are the AQI and particle forecasts at ${point.time}?`, time: point.time })} />
 
     <div className="eva-layout">
       <aside id="eva-history" className={`eva-history ${historyOpen ? "history-open" : ""}`} aria-label="Conversation history">
