@@ -1,52 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useState } from "react";
 import LiveAirQuality from "../../components/LiveAirQuality";
+import { useCreditsWallet } from "../../components/useCreditsWallet";
 import { aqiCategory, formatValue } from "../../lib/openMeteoAir";
 import { backendRequest } from "../../lib/backendApi";
 
-const WALLET_KEY = "vayumitra-credit-wallet-v1";
-
 export default function CreditsPage() {
-  const [walletId, setWalletId] = useState("");
-  const [wallet, setWallet] = useState(null);
-  const [catalog, setCatalog] = useState(null);
-  const [walletStatus, setWalletStatus] = useState("loading");
-  const [walletError, setWalletError] = useState("");
+  const { walletId, wallet, catalog, status: walletStatus, error: walletError, reload } = useCreditsWallet();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
   const [liveContext, setLiveContext] = useState({ status: "idle", data: null });
   const onReadingChange = useCallback(context => setLiveContext(context), []);
-
-  const reload = useCallback(async id => {
-    setWalletStatus("loading");
-    try {
-      const [nextWallet, nextCatalog] = await Promise.all([
-        backendRequest(`/credits/${encodeURIComponent(id)}`),
-        backendRequest("/credits/catalog"),
-      ]);
-      setWallet(nextWallet);
-      setCatalog(nextCatalog);
-      setWalletStatus("ready");
-      setWalletError("");
-    } catch (error) {
-      setWalletStatus("unavailable");
-      setWalletError(error.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const savedId = window.localStorage.getItem(WALLET_KEY);
-      const id = savedId || window.crypto.randomUUID();
-      if (!savedId) window.localStorage.setItem(WALLET_KEY, id);
-      setWalletId(id);
-      reload(id);
-    } catch {
-      setWalletStatus("unavailable");
-      setWalletError("Browser storage is unavailable, so this prototype wallet cannot be identified.");
-    }
-  }, [reload]);
 
   const current = liveContext.data?.current;
   const category = aqiCategory(current?.us_aqi);
@@ -69,21 +35,6 @@ export default function CreditsPage() {
     } finally { setBusy(""); }
   }
 
-  async function redeem(rewardId) {
-    setBusy(rewardId);
-    setMessage("");
-    try {
-      const result = await backendRequest("/credits/redeem", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet_id: walletId, reward_id: rewardId }),
-      });
-      setMessage(`Prototype voucher issued: ${result.voucher.code}. This code is simulated and cannot be redeemed with a merchant.`);
-      await reload(walletId);
-    } catch (error) {
-      setMessage(error.message);
-    } finally { setBusy(""); }
-  }
-
   return <>
     <section className="page-heading"><p className="eyebrow">PROTOTYPE REWARDS · LOCAL JSON WALLET</p><h1>VayuCredits</h1><p className="intro-copy">Record clean-air actions and explore simulated rewards. Credits and voucher codes are prototype data, not audited carbon offsets or merchant offers.</p></section>
     <div className="credits-grid">
@@ -102,10 +53,7 @@ export default function CreditsPage() {
     </div>
 
     <section className="credits-live-context"><div className="section-heading"><div><p className="eyebrow">LIVE MULTIPLIER SOURCE</p><h2>Choose a current reading</h2></div><span className="section-aside">Fetched from Open-Meteo · not historical ML output</span></div><LiveAirQuality onReadingChange={onReadingChange} /></section>
-    <section className="section-block"><div className="section-heading"><div><p className="eyebrow">SIMULATED INCENTIVES</p><h2>Redeem store</h2></div><span className="section-aside">Prototype credit prices · no real merchant integrations</span></div>
-      <div className="reward-grid">{catalog?.rewards?.map(reward => <article className="surface reward-card" key={reward.id}><span>{reward.type}</span><h3>{reward.title}</h3><strong>{reward.cost} credits</strong><button type="button" disabled={walletStatus !== "ready" || Boolean(busy) || wallet.balance < reward.cost} onClick={() => redeem(reward.id)}>{busy === reward.id ? "Issuing…" : wallet?.balance >= reward.cost ? "Issue mock voucher" : "Insufficient credits"}</button></article>)}</div>
-    </section>
-    {wallet?.vouchers?.length > 0 && <section className="section-block"><div className="section-heading"><div><p className="eyebrow">LOCAL LEDGER</p><h2>Issued prototype vouchers</h2></div></div><div className="voucher-list">{wallet.vouchers.slice(0, 8).map(voucher => <article key={voucher.code}><strong>{voucher.title}</strong><span>{voucher.code} · {voucher.credits_spent} credits · simulated voucher</span></article>)}</div></section>}
+    <section className="surface credits-store-link"><div><p className="eyebrow">SIMULATED INCENTIVES</p><h2>Redeem store</h2><p className="card-description">Browse rewards and your issued vouchers on the separate store page.</p></div><Link className="store-link-button" href="/redeem">Open redeem store</Link></section>
     <footer className="page-footer"><span>VAYUCREDITS · NON-COMMERCIAL PROTOTYPE</span><span>Rewards are not audited offsets, redeemable coupons, or financial value.</span></footer>
   </>;
 }

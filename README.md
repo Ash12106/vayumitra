@@ -32,7 +32,7 @@ The dashboard adds three routes without changing the existing model routes:
 
 - **Live AQI** resolves searched places through Open-Meteo Geocoding or uses browser geolocation, then displays the current US/EU AQI and pollutants returned by Open-Meteo.
 - **AQI map & trend** draws a Leaflet/OpenStreetMap heatmap from locations the user adds and shows the returned hourly AQI forecast, +6h/+24h points, and a ±5 AQI direction summary.
-- **VayuCredits** awards prototype credits from the current US AQI category and supports a daily task cap, local JSON ledger, and simulated voucher codes. No compatible live anomaly flag is available, so the anomaly bonus is not currently applied.
+- **VayuCredits** awards prototype credits from the current US AQI category and supports a daily task cap and local JSON ledger. The separate **Redeem store** page lists simulated rewards and issued voucher codes. No compatible live anomaly flag is available, so the anomaly bonus is not currently applied.
 
 The FastAPI service exposes `GET /places/search?name=...`, `GET /air-quality?latitude=...&longitude=...`, `GET /credits/catalog`, `GET /credits/{wallet_id}`, `POST /credits/tasks`, and `POST /credits/redeem`. Air-quality API responses are cached for 10 minutes. Requests use Open-Meteo's keyless Geocoding API and Air Quality API. The forecast request asks for 25 hourly samples so its returned series includes the current-hour point and a +24h point; Open-Meteo documents `forecast_hours` as the hourly forecast window. See the [Air Quality API docs](https://open-meteo.com/en/docs/air-quality-api) and [Geocoding API docs](https://open-meteo.com/en/docs/geocoding-api).
 

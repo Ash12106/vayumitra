@@ -304,6 +304,9 @@ h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.2; letter-spac
 .voucher-list { display: grid; gap: 5px; }
 .voucher-list article { display: flex; justify-content: space-between; gap: 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 5px; background: #fff; font-size: 9px; }
 .voucher-list span { color: #777a74; }
+.credits-store-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.store-link-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 0 12px; border-radius: 6px; background: var(--sidebar); color: #fff; font-size: 10px; font-weight: 650; text-decoration: none; }
+@media (max-width: 560px) { .credits-store-link { align-items: flex-start; flex-direction: column; } }
 
 .eva-page { min-height: calc(100vh - 54px); }
 .eva-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; padding: 18px 0 14px; }
