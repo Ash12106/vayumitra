@@ -31,8 +31,8 @@ export default function Home() {
     } catch { setBot(verdict); }
   };
   const card = {background:"#fff",border:"1px solid #dadada",borderRadius:16,padding:24};
-  const pts = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.actual*18}`).join(" ");
-  const pred = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.predicted*18}`).join(" ");
+  const pts = metrics.recent_48h.map((d,i)=>`${i*18},${160-d['CO(GT)']*18}`).join(" ");
+  const pred = metrics.recent_48h.map((d,i)=>`${i*18},${160-d.predicted_CO*18}`).join(" ");
   return <div style={{display:"flex",background:"#f5f5f3"}}>
     <nav aria-label="SideNav" style={{position:"sticky",top:0,height:"100vh",width:210,flexShrink:0,padding:"28px 18px",borderRight:"1px solid #dadada",background:"#fff"}}>
       <b style={{fontSize:20}}>● VayuMitra</b>
@@ -62,7 +62,7 @@ export default function Home() {
     <section id="overview" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:14,margin:"16px 0"}}>
       {[["Clean rows",metrics.rows_clean],["Random Forest R²",metrics.regression.RandomForest.R2],
         ["MAE mg/m³",metrics.regression.RandomForest.MAE],["Accuracy",(metrics.classification.accuracy*100).toFixed(1)+"%"],
-        ["Anomalies",metrics.anomaly.n_anomaly],["Latest category",metrics.latest.category]]
+        ["Anomalies",metrics.anomaly.count],["Latest category",metrics.latest.category]]
         .map(([k,v])=><AnimatedCard key={k} style={card}><div style={{fontSize:30,fontWeight:800}}>{typeof v==="number"?<CountUp value={v}/>:v}</div><div style={{color:"#666",fontSize:13}}>{k}</div></AnimatedCard>)}
     </section>
     <AnimatedCard style={card}><h2 id="chart">Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2>
@@ -79,7 +79,7 @@ export default function Home() {
         {Object.entries(metrics.classification.class_counts).map(([k,v])=><p key={k}>{k}: {v}</p>)}
       </AnimatedCard>
       <AnimatedCard style={card}><h2>Chiranjeevi · Anomaly Detection</h2>
-        <p>Isolation Forest flagged {metrics.anomaly.n_anomaly}. Anomaly mean CO {metrics.anomaly.mean_co_anomaly} vs normal {metrics.anomaly.mean_co_normal} mg/m³.</p>
+        <p>Isolation Forest flagged {metrics.anomaly.count}. Anomaly mean CO {metrics.anomaly.mean_CO_anomaly} vs normal {metrics.anomaly.mean_CO_normal} mg/m³.</p>
       </AnimatedCard>
       <AnimatedCard style={card}><h2>Dheeraj · Pollution-Pattern Clustering</h2>
         {metrics.clusters.map(c=><p key={c.name}>{c.name}: {c.rows} rows, mean CO {c.mean_CO}</p>)}
