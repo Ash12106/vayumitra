@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import metrics from "./metrics.json";
+import AnimatedCard from "../components/AnimatedCard";
+import GradientText from "../components/GradientText";
+import CountUp from "../components/CountUp";
 
 const cities = [["Mysuru",12.2958,76.6394],["Bengaluru",12.9716,77.5946],["Delhi",28.6139,77.209],["Mumbai",19.076,72.8777]];
 export default function Home() {
@@ -24,7 +27,7 @@ export default function Home() {
   return <main style={{maxWidth:1180,margin:"0 auto",padding:"32px 20px 64px"}}>
     <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:28}}>
       <div><div style={{fontSize:13,letterSpacing:2,color:"#0f766e",fontWeight:700}}>VAYUMITRA</div>
-      <h1 style={{fontSize:44,lineHeight:1.05,margin:"8px 0"}}>What should I do now?</h1></div>
+      <h1 style={{fontSize:44,lineHeight:1.05,margin:"8px 0"}}>What should I <GradientText>do now?</GradientText></h1></div>
       <select value={city[0]} onChange={e=>setCity(cities.find(c=>c[0]===e.target.value))} style={{padding:"12px 16px",borderRadius:999,border:"1px solid #cbd5d1"}}>
         {cities.map(c=><option key={c[0]}>{c[0]}</option>)}
       </select>
@@ -42,7 +45,7 @@ export default function Home() {
       {[["Random Forest R²",metrics.regression.RandomForest.R2],["Classification accuracy",(metrics.classification.accuracy*100).toFixed(1)+"%"],
         ["Anomaly episodes",metrics.anomaly.n_anomaly],["Time-split R²",metrics.time_split_regression.R2],
         ["Clean rows",metrics.rows_clean.toLocaleString()],["Health Risk Score",Math.min(10,Math.round(co/1.2))+"/10"]]
-        .map(([k,v])=><div key={k} style={card}><div style={{color:"#64748b",fontSize:14}}>{k}</div><div style={{fontSize:34,fontWeight:800,marginTop:8}}>{v}</div></div>)}
+        .map(([k,v])=><AnimatedCard key={k} style={card}><div style={{color:"#64748b",fontSize:14}}>{k}</div><div style={{fontSize:34,fontWeight:800,marginTop:8}}>{typeof v==="number"?<CountUp value={v}/>:v}</div></AnimatedCard>)}
     </section>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16}}>
       <div style={card}><h2>CO category checker</h2>
