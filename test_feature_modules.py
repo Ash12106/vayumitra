@@ -42,7 +42,8 @@ def test_open_meteo_fetch_uses_verified_parameters_and_short_cache(monkeypatch):
     assert len(requests) == 2
     params = requests[-1][1]
     assert params["current"] == live_aqi.CURRENT_FIELDS
-    assert params["hourly"] == "us_aqi,pm2_5,pm10"
+    assert params["hourly"] == live_aqi.HOURLY_FIELDS
+    assert params["past_hours"] == "24"
     assert params["forecast_hours"] == "25"  # Current-hour point through the +24h point.
     assert params["timezone"] == "auto"
 

@@ -83,18 +83,20 @@ export default function LiveAirQuality({ onReadingChange }) {
     {status === "unavailable" && <div className="surface aqi-empty aqi-error-panel" role="alert"><strong>Live air-quality data unavailable</strong><p>{error}</p><button type="button" className="quiet-button light-button" onClick={refreshNow}>Try again</button></div>}
 
     {status === "ready" && current && <section className="surface live-aqi-card" aria-labelledby="live-aqi-title">
-      <div className="live-aqi-heading"><div><p className="eyebrow"><span className="api-live-dot" /> LIVE API FEED</p><h2 id="live-aqi-title">Live Local Air Quality</h2><p className="aqi-location-name">{placeTitle(place)}</p></div><button type="button" className="quiet-button light-button" onClick={refreshNow}>Refresh readings</button></div>
+      <div className="live-aqi-heading"><div><p className="eyebrow"><span className="api-live-dot" /> OPEN-METEO MODEL FEED</p><h2 id="live-aqi-title">Live Local Air Quality</h2><p className="aqi-location-name">{placeTitle(place)}</p></div><button type="button" className="quiet-button light-button" onClick={refreshNow}>Refresh readings</button></div>
       <div className="aqi-primary">
-        <div className="aqi-number"><span>US AQI</span><strong>{formatValue(current.us_aqi, 0)}</strong></div>
-        <div className="aqi-category"><span>US AQI category</span><strong>{aqiCategory(current.us_aqi)}</strong></div>
+        <div className="aqi-number"><span>India AQI estimate</span><strong>{data.india_aqi_estimate?.lower_bound ? `≥${data.india_aqi_estimate.lower_bound}` : formatValue(data.india_aqi_estimate?.value, 0)}</strong></div>
+        <div className="aqi-category"><span>CPCB method · estimated category</span><strong>{data.india_aqi_estimate?.category || "Unavailable"}</strong></div>
         <div className="aqi-coordinate"><span>Selected coordinates</span><strong>{formatValue(place.latitude, 4)}, {formatValue(place.longitude, 4)}</strong></div>
       </div>
+      <p className="aqi-timestamp">Calculated from Open-Meteo hourly model data using CPCB breakpoints and available pollutant averages. {data.india_aqi_estimate?.reason || "The estimate uses available PM, NO₂, SO₂, CO and ozone data; ammonia and lead are excluded."}</p>
       <div className="aqi-readings-grid">
+        <article><span>US AQI</span><strong>{formatValue(current.us_aqi, 0)}</strong><small>{aqiCategory(current.us_aqi)}</small></article>
         <article><span>European AQI</span><strong>{formatValue(current.european_aqi, 0)}</strong><small>Index</small></article>
         {pollutants.map(([label, key]) => <article key={key}><span>{label}</span><strong>{formatValue(current[key])}</strong><small>{data.current_units?.[key] || "Unit unavailable"}</small></article>)}
       </div>
       <p className="aqi-timestamp">Provider timestamp: {current.time} · timezone {data.timezone || "not supplied"} · Model grid {formatValue(data.coordinates?.latitude, 4)}, {formatValue(data.coordinates?.longitude, 4)}</p>
-      <p className="aqi-disclaimer">Open-Meteo current conditions are model-based, not a physical rooftop sensor reading or official regulatory warning. Values may be unavailable when the provider returns null.</p>
+      <p className="aqi-disclaimer">Open-Meteo provides model estimates. For official station measurements, visit the <a href="https://app.cpcbccr.com/" target="_blank" rel="noreferrer">CPCB air-quality portal</a>. The India estimate can differ from a station AQI and is unavailable when hourly data are insufficient.</p>
       <p className="aqi-attribution"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Data by Open-Meteo.com</a> · Forecast inputs from CAMS. Forecasts are area guidance, not precise local measurements.</p>
     </section>}
   </div>;
