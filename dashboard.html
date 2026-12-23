@@ -2,30 +2,246 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VayuMitra — Air Quality Intelligence</title>
 <style>
-:root{--teal:#0a3d46;--dark:#00323b;--green:#00d97a;--mint:#eff6f1;--ink:#0b2b33;--muted:#5f7a7a;--line:#d8e4e0}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
-header{background:var(--dark);color:#fff;padding:28px max(32px,calc((100vw - 1240px)/2 + 32px))}
-.eyebrow{color:var(--green);letter-spacing:.18em;font-size:12px;font-weight:700}
-h1{margin:8px 0;font-size:40px}h1 span{color:var(--green)}
-.sub{color:#cfe3de;max-width:760px;line-height:1.5}
-main{padding:24px 32px;display:grid;gap:20px;max-width:1240px;margin:0 auto;width:100%}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
-.card{border:1px solid var(--line);padding:18px;background:#fff}
-.kpi b{font-size:32px;color:var(--teal);display:block}.kpi span{color:var(--muted);font-size:13px}
-h2{color:var(--teal);margin:0 0 12px}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}
-th{background:var(--mint)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
-.bar{height:10px;background:var(--mint);margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--green)}
-.tag{display:inline-block;background:var(--mint);border-left:4px solid var(--green);padding:6px 10px;margin:4px;font-size:13px}
-.warn{border-left-color:#b54708;background:#fffaeb}
-footer{color:var(--muted);max-width:1240px;margin:0 auto;padding:20px 32px;font-size:13px;line-height:1.6}
-canvas{width:100%;height:220px}
+:root {
+  color-scheme: light;
+  --paper: #f5f5f3;
+  --white: #fff;
+  --ink: #080808;
+  --muted: #666;
+  --line: #dadada;
+  --accent: #e53935;
+  --soft: #efefed;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+header {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.masthead {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1360px;
+  margin: auto;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.065em;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+}
+.edition, .eyebrow, .section-label, .card[data-index]::before {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.edition { color: var(--muted); }
+.hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 54px 24px 58px;
+  text-align: center;
+  isolation: isolate;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+.eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+h1 {
+  max-width: 950px;
+  margin: 17px 0 12px;
+  font-size: clamp(40px, 6.2vw, 88px);
+  font-weight: 800;
+  line-height: .99;
+  letter-spacing: -.075em;
+}
+h1 span { color: var(--accent); }
+.sub {
+  max-width: 660px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.orbit {
+  position: absolute;
+  z-index: -1;
+  width: 205px;
+  height: 205px;
+  color: #d0d0cd;
+  pointer-events: none;
+}
+.orbit-left { left: max(12px, calc((100% - 1360px) / 2 + 20px)); top: 25%; }
+.orbit-right { right: max(12px, calc((100% - 1360px) / 2 + 20px)); top: 25%; }
+main {
+  display: grid;
+  gap: 22px;
+  max-width: 1360px;
+  margin: auto;
+  padding: 30px 40px 42px;
+}
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: -8px;
+}
+.section-heading h2 { margin: 0; font-size: 23px; }
+.section-label { color: var(--muted); }
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 118px;
+  padding: 17px;
+}
+.kpi b {
+  display: block;
+  font-size: clamp(22px, 2.1vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -.065em;
+}
+.kpi span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.kpi:nth-child(2) b { color: var(--accent); }
+h2 {
+  margin: 0 0 16px;
+  font-size: clamp(19px, 2vw, 27px);
+  line-height: 1.16;
+  letter-spacing: -.05em;
+}
+p { color: var(--muted); font-size: 14px; line-height: 1.65; }
+p b, td b { color: var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+th { background: var(--paper); color: var(--muted); font-size: 11px; font-weight: 700; }
+td { font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.bar { height: 6px; background: var(--soft); border-radius: 8px; margin: 6px 0 14px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
+.bar i { max-width: 100%; }
+.tag {
+  display: inline-block;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 5px 11px;
+  margin: 3px 3px 3px 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+.warn { border-color: var(--accent); color: #a52220; }
+input[type="range"] {
+  display: block;
+  margin: 18px 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+label { color: var(--muted); font-size: 14px; }
+#cat, #cov { color: var(--accent); }
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--paper);
+}
+footer {
+  max-width: 1360px;
+  margin: auto;
+  padding: 20px 40px 30px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 1050px) {
+  .orbit { width: 110px; height: 110px; opacity: .65; }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .masthead { padding: 16px 20px; }
+  .hero { padding: 42px 20px; }
+  .orbit { display: none; }
+  main { padding: 22px 16px 32px; gap: 14px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .card { padding: 17px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi { min-height: 100px; }
+  .card { overflow-x: auto; }
+  footer { padding: 18px 20px; }
+}
+@media (max-width: 380px) {
+  .edition, .section-label { font-size: 9px; letter-spacing: .08em; }
+  .section-heading h2 { font-size: 19px; }
+}
 </style></head><body>
-<header><div class="eyebrow">PROJECT VAYUMITRA · ML HACKATHON</div>
+<header><div class="masthead"><div class="brand"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 8h12c4 0 4-5 1-5-2 0-3 1-3 2M2 12h17c4 0 4 5 1 5-2 0-3-1-3-2M5 16h7c3 0 3 5 0 5"/></g></svg></span>VayuMitra</div><span class="edition">Air quality intelligence</span></div><div class="hero"><svg class="orbit orbit-left" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1">
+<circle cx="100" cy="100" r="55"/><circle cx="100" cy="100" r="38"/>
+<ellipse cx="100" cy="100" rx="82" ry="29" transform="rotate(-32 100 100)"/>
+<ellipse cx="100" cy="100" rx="82" ry="29" transform="rotate(32 100 100)"/>
+<path d="M100 20v12m-6-6h12M24 100h12m-6-6v12M164 145h12m-6-6v12"/>
+</g><circle cx="142" cy="61" r="3" fill="#e53935"/></svg><svg class="orbit orbit-right" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1">
+<circle cx="100" cy="100" r="55"/><circle cx="100" cy="100" r="38"/>
+<ellipse cx="100" cy="100" rx="82" ry="29" transform="rotate(-32 100 100)"/>
+<ellipse cx="100" cy="100" rx="82" ry="29" transform="rotate(32 100 100)"/>
+<path d="M100 20v12m-6-6h12M24 100h12m-6-6v12M164 145h12m-6-6v12"/>
+</g><circle cx="142" cy="61" r="3" fill="#e53935"/></svg><div class="eyebrow">PROJECT VAYUMITRA · ML HACKATHON</div>
 <h1>Smart air pollution prediction, <span>explained.</span></h1>
-<p class="sub">Historical UCI Air Quality sensor data (2004–2005, not live local readings). Regression predicts CO, classification bands air quality, anomaly detection flags unusual episodes, clustering groups pollution profiles.</p></header>
-<main>
+<p class="sub">Historical UCI Air Quality sensor data (2004–2005, not live local readings). Regression predicts CO, classification bands air quality, anomaly detection flags unusual episodes, clustering groups pollution profiles.</p></div></header>
+<main><div class="section-heading"><h2>Dataset overview</h2><span class="section-label">Historical analysis</span></div>
 <section class="card"><h2>Live Mysuru air quality <span id="live-badge">fetching…</span></h2>
 <p id="live">Loading live Open-Meteo data, no hardcoded values.</p></section>
 <section class="kpis" id="kpis"></section>
@@ -48,7 +264,7 @@ fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=12.2958&lo
 .then(r=>r.json()).then(d=>{const c=d.current;
 document.getElementById('live-badge').textContent='LIVE '+c.time.replace('T',' ');
 document.getElementById('live').innerHTML=`PM2.5 <b>${c.pm2_5}</b> µg/m³ · PM10 <b>${c.pm10}</b> · CO <b>${c.carbon_monoxide}</b> µg/m³ (${(c.carbon_monoxide/1000).toFixed(3)} mg/m³) · NO₂ <b>${c.nitrogen_dioxide}</b> · Ozone <b>${c.ozone}</b> µg/m³. Source Open-Meteo, fetched at page load. Model metrics below are historical UCI, kept separate.`;})
-.catch(()=>{document.getElementById('live').textContent='Live fetch failed, check network. Historical model results below still load.';});
+.catch(()=>{document.getElementById('live').textContent='Live fetch failed, check network.';});
 const m={"dataset": "UCI Air Quality, historical 2004-2005", "rows_clean": 6941, "target": "CO(GT) mg/m3", "features": ["PT08.S1(CO)", "C6H6(GT)", "PT08.S2(NMHC)", "NOx(GT)", "PT08.S3(NOx)", "NO2(GT)", "PT08.S4(NO2)", "PT08.S5(O3)", "T", "RH", "AH"], "regression": {"LinearRegression": {"MAE": 0.2584, "RMSE": 0.3978, "R2": 0.9162}, "RandomForest": {"MAE": 0.2328, "RMSE": 0.3744, "R2": 0.9257}}, "feature_importance": [["PT08.S2(NMHC)", 0.7035], ["C6H6(GT)", 0.1667], ["NOx(GT)", 0.0327], ["NO2(GT)", 0.0197], ["PT08.S1(CO)", 0.0185], ["T", 0.0161], ["PT08.S3(NOx)", 0.0116], ["PT08.S5(O3)", 0.0107], ["RH", 0.0072], ["AH", 0.0069], ["PT08.S4(NO2)", 0.0065]], "classification": {"accuracy": 0.8891, "macro_F1": 0.65, "labels": ["Good", "Moderate", "Poor", "Severe"], "confusion_matrix": [[704, 67, 0, 0], [33, 403, 34, 0], [0, 19, 128, 0], [0, 0, 1, 0]], "class_counts": {"Good": 3852, "Moderate": 2348, "Poor": 736, "Severe": 5}, "thresholds_mg_m3": {"Good": "<=2", "Moderate": "2-4", "Poor": "4-10", "Severe": ">10"}}, "anomaly": {"count": 209, "pct": 3.01, "mean_CO_anomaly": 5.195, "mean_CO_normal": 2.089}, "clusters": [{"name": "Clean background", "n": 1873, "mean_CO": 0.909, "mean_NO2": 73.762, "mean_T": 13.977, "mean_RH": 51.325}, {"name": "Moderate urban", "n": 2160, "mean_CO": 1.932, "mean_NO2": 98.042, "mean_T": 26.331, "mean_RH": 39.814}, {"name": "High pollution", "n": 1553, "mean_CO": 2.148, "mean_NO2": 144.817, "mean_T": 10.59, "mean_RH": 54.146}, {"name": "Severe episode", "n": 1355, "mean_CO": 4.382, "mean_NO2": 159.094, "mean_T": 17.519, "mean_RH": 53.926}], "recent_48h": [{"datetime": "2005-04-02 14:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.799}, {"datetime": "2005-04-02 15:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.788}, {"datetime": "2005-04-02 16:00:00", "CO(GT)": 0.9, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.962}, {"datetime": "2005-04-02 17:00:00", "CO(GT)": 1.1, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.16}, {"datetime": "2005-04-02 18:00:00", "CO(GT)": 1.1, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.278}, {"datetime": "2005-04-02 19:00:00", "CO(GT)": 1.2, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.22}, {"datetime": "2005-04-02 20:00:00", "CO(GT)": 1.1, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.133}, {"datetime": "2005-04-02 21:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.752}, {"datetime": "2005-04-02 22:00:00", "CO(GT)": 0.7, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.732}, {"datetime": "2005-04-02 23:00:00", "CO(GT)": 0.7, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.766}, {"datetime": "2005-04-03 00:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.818}, {"datetime": "2005-04-03 01:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.931}, {"datetime": "2005-04-03 02:00:00", "CO(GT)": 0.7, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.811}, {"datetime": "2005-04-03 03:00:00", "CO(GT)": 0.8, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.851}, {"datetime": "2005-04-03 04:00:00", "CO(GT)": 0.5, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.605}, {"datetime": "2005-04-03 05:00:00", "CO(GT)": 0.3, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.413}, {"datetime": "2005-04-03 06:00:00", "CO(GT)": 0.4, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.623}, {"datetime": "2005-04-03 07:00:00", "CO(GT)": 0.6, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.674}, {"datetime": "2005-04-03 08:00:00", "CO(GT)": 0.7, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.754}, {"datetime": "2005-04-03 09:00:00", "CO(GT)": 1.2, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.272}, {"datetime": "2005-04-03 10:00:00", "CO(GT)": 1.4, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.307}, {"datetime": "2005-04-03 11:00:00", "CO(GT)": 1.3, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.373}, {"datetime": "2005-04-03 12:00:00", "CO(GT)": 1.4, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.38}, {"datetime": "2005-04-03 13:00:00", "CO(GT)": 1.0, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.16}, {"datetime": "2005-04-03 14:00:00", "CO(GT)": 1.0, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.128}, {"datetime": "2005-04-03 15:00:00", "CO(GT)": 1.1, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.241}, {"datetime": "2005-04-03 16:00:00", "CO(GT)": 1.3, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.359}, {"datetime": "2005-04-03 17:00:00", "CO(GT)": 1.4, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.453}, {"datetime": "2005-04-03 18:00:00", "CO(GT)": 1.2, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 1.433}, {"datetime": "2005-04-03 19:00:00", "CO(GT)": 2.7, "category": "Moderate", "anomaly": false, "profile": "High pollution", "predicted_CO": 2.525}, {"datetime": "2005-04-03 20:00:00", "CO(GT)": 2.5, "category": "Moderate", "anomaly": false, "profile": "High pollution", "predicted_CO": 1.899}, {"datetime": "2005-04-03 21:00:00", "CO(GT)": 1.5, "category": "Good", "anomaly": false, "profile": "High pollution", "predicted_CO": 1.487}, {"datetime": "2005-04-03 22:00:00", "CO(GT)": 1.6, "category": "Good", "anomaly": false, "profile": "High pollution", "predicted_CO": 1.473}, {"datetime": "2005-04-03 23:00:00", "CO(GT)": 1.2, "category": "Good", "anomaly": false, "profile": "High pollution", "predicted_CO": 1.277}, {"datetime": "2005-04-04 00:00:00", "CO(GT)": 0.9, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.929}, {"datetime": "2005-04-04 01:00:00", "CO(GT)": 0.6, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.623}, {"datetime": "2005-04-04 02:00:00", "CO(GT)": 0.5, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.553}, {"datetime": "2005-04-04 03:00:00", "CO(GT)": 0.4, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.464}, {"datetime": "2005-04-04 05:00:00", "CO(GT)": 0.5, "category": "Good", "anomaly": false, "profile": "Clean background", "predicted_CO": 0.511}, {"datetime": "2005-04-04 06:00:00", "CO(GT)": 1.1, "category": "Good", "anomaly": false, "profile": "High pollution", "predicted_CO": 1.126}, {"datetime": "2005-04-04 07:00:00", "CO(GT)": 4.0, "category": "Moderate", "anomaly": false, "profile": "Severe episode", "predicted_CO": 3.84}, {"datetime": "2005-04-04 08:00:00", "CO(GT)": 5.0, "category": "Poor", "anomaly": false, "profile": "Severe episode", "predicted_CO": 4.713}, {"datetime": "2005-04-04 09:00:00", "CO(GT)": 3.9, "category": "Moderate", "anomaly": false, "profile": "Severe episode", "predicted_CO": 3.565}, {"datetime": "2005-04-04 10:00:00", "CO(GT)": 3.1, "category": "Moderate", "anomaly": false, "profile": "Severe episode", "predicted_CO": 3.041}, {"datetime": "2005-04-04 11:00:00", "CO(GT)": 2.4, "category": "Moderate", "anomaly": false, "profile": "High pollution", "predicted_CO": 2.336}, {"datetime": "2005-04-04 12:00:00", "CO(GT)": 2.4, "category": "Moderate", "anomaly": false, "profile": "High pollution", "predicted_CO": 2.395}, {"datetime": "2005-04-04 13:00:00", "CO(GT)": 2.1, "category": "Moderate", "anomaly": false, "profile": "Moderate urban", "predicted_CO": 2.015}, {"datetime": "2005-04-04 14:00:00", "CO(GT)": 2.2, "category": "Moderate", "anomaly": false, "profile": "Moderate urban", "predicted_CO": 2.161}], "latest": {"datetime": "2005-04-04 14:00:00", "CO(GT)": 2.2, "category": "Moderate", "anomaly": false, "profile": "Moderate urban", "predicted_CO": 2.161}, "time_split_regression": {"MAE": 0.3647, "RMSE": 0.5357, "R2": 0.8323, "train_rows": 5552, "test_rows": 1389}, "tuning": {"best_params": {"max_depth": "None", "min_samples_leaf": "1", "n_estimators": "200"}, "cv_R2": 0.9201}, "permutation_importance": [["PT08.S2(NMHC)", 0.8318], ["C6H6(GT)", 0.0509], ["NOx(GT)", 0.0376], ["PT08.S1(CO)", 0.023], ["NO2(GT)", 0.0155], ["T", 0.0136], ["PT08.S5(O3)", 0.007], ["PT08.S4(NO2)", 0.0048], ["RH", 0.0038], ["PT08.S3(NOx)", 0.0036], ["AH", 0.0034]], "linear_model": {"intercept": -1.1005, "coef": {"PT08.S1(CO)": 0.001367, "C6H6(GT)": 0.118461, "PT08.S2(NMHC)": -0.000196, "NOx(GT)": 0.001472, "PT08.S3(NOx)": 0.000229, "NO2(GT)": 0.002335, "PT08.S4(NO2)": 0.000569, "PT08.S5(O3)": -0.000344, "T": -0.021234, "RH": -0.004471, "AH": 0.001723}, "feature_means": {"PT08.S1(CO)": 1119.913, "C6H6(GT)": 10.554, "PT08.S2(NMHC)": 958.543, "NOx(GT)": 250.672, "PT08.S3(NOx)": 816.893, "NO2(GT)": 113.874, "PT08.S4(NO2)": 1452.649, "PT08.S5(O3)": 1057.757, "T": 17.755, "RH": 48.882, "AH": 0.986}}};
 const rf=m.regression.RandomForest, lr=m.regression.LinearRegression;
 document.getElementById('kpis').innerHTML=[
@@ -75,9 +291,9 @@ const cv=document.getElementById('chart'),ctx=cv.getContext('2d'),d=m.recent_48h
 const max=Math.max(...d.map(x=>Math.max(x['CO(GT)'],x.predicted_CO)))*1.15;
 function line(key,color){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
  d.forEach((x,i)=>{const px=30+i*(1040/(d.length-1)),py=200-(x[key]/max)*175;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()}
-ctx.strokeStyle='#d8e4e0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,200);ctx.lineTo(1070,200);ctx.stroke();
-line('CO(GT)','#0a3d46');line('predicted_CO','#00d97a');
-ctx.fillStyle='#0a3d46';ctx.font='14px sans-serif';ctx.fillText('actual',40,24);
-ctx.fillStyle='#00a35c';ctx.fillText('predicted',110,24);
-d.forEach((x,i)=>{if(x.anomaly){ctx.fillStyle='#b54708';ctx.beginPath();ctx.arc(30+i*(1040/(d.length-1)),200-(x['CO(GT)']/max)*175,5,0,7);ctx.fill()}});
+ctx.strokeStyle='#dadada';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,200);ctx.lineTo(1070,200);ctx.stroke();
+line('CO(GT)','#080808');line('predicted_CO','#e53935');
+ctx.fillStyle='#080808';ctx.font='14px sans-serif';ctx.fillText('actual',40,24);
+ctx.fillStyle='#e53935';ctx.fillText('predicted',110,24);
+d.forEach((x,i)=>{if(x.anomaly){ctx.fillStyle='#a52220';ctx.beginPath();ctx.arc(30+i*(1040/(d.length-1)),200-(x['CO(GT)']/max)*175,5,0,7);ctx.fill()}});
 </script></body></html>
