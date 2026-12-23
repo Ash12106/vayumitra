@@ -12,6 +12,12 @@ export function useAirQualityLocation() {
 
   useEffect(() => {
     if (!place) return undefined;
+    const timer = window.setInterval(() => setRefresh(value => value + 1), 10 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [place]);
+
+  useEffect(() => {
+    if (!place) return undefined;
     const controller = new AbortController();
     setStatus("loading");
     setError("");

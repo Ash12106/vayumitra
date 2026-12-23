@@ -8,10 +8,12 @@ import urllib.parse
 import urllib.request
 from copy import deepcopy
 
+from india_aqi import estimate_india_aqi
+
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 CURRENT_FIELDS = "us_aqi,european_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone"
-HOURLY_FIELDS = "us_aqi,pm2_5,pm10"
+HOURLY_FIELDS = "us_aqi,pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,ozone"
 CACHE_SECONDS = 600
 
 _cache: dict[tuple, tuple[float, object]] = {}
@@ -90,6 +92,7 @@ def fetch_air_quality(latitude: float, longitude: float) -> dict:
             "longitude": str(lon),
             "current": CURRENT_FIELDS,
             "hourly": HOURLY_FIELDS,
+            "past_hours": "24",
             # 25 samples provide the current-hour point plus a point at +24 hours.
             "forecast_hours": "25",
             "timezone": "auto",
@@ -100,13 +103,20 @@ def fetch_air_quality(latitude: float, longitude: float) -> dict:
             raise AirQualityServiceError("Current air-quality readings are missing from the Open-Meteo response.")
         if not isinstance(hourly, dict) or not isinstance(hourly.get("time"), list):
             hourly = {"time": [], "us_aqi": [], "pm2_5": [], "pm10": []}
+        units = data.get("hourly_units", {})
+        india_aqi = estimate_india_aqi({**hourly, "_units": units}, current["time"])
+        # Keep the existing forecast contract starting at the current hour.
+        current_hour = current["time"][:13] + ":00"
+        start = next((i for i, stamp in enumerate(hourly["time"]) if stamp >= current_hour), len(hourly["time"]))
+        forecast = {key: values[start:] for key, values in hourly.items() if isinstance(values, list)}
         return {
             "coordinates": {"latitude": data.get("latitude"), "longitude": data.get("longitude")},
             "timezone": data.get("timezone"),
             "current": current,
             "current_units": data.get("current_units", {}),
-            "hourly": hourly,
-            "hourly_units": data.get("hourly_units", {}),
+            "hourly": forecast,
+            "hourly_units": units,
+            "india_aqi_estimate": india_aqi,
             "source": "Open-Meteo Air Quality API · CAMS forecasts",
         }
 
