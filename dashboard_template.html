@@ -247,8 +247,9 @@ footer {
 <section class="kpis" id="kpis"></section>
 <section class="card"><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2><canvas id="chart" width="2200" height="440"></canvas></section>
 <div class="grid">
-<section class="card"><h2>Member 1 · Pollutant prediction</h2><div id="reg"></div><h2 style="margin-top:18px">Top drivers</h2><div id="imp"></div></section>
-<section class="card"><h2>Member 2 · Classification + anomaly</h2><div id="clf"></div></section>
+<section class="card"><h2>Ash · Pollutant Prediction</h2><p>Random Forest Regressor + Linear Regression · MAE / RMSE / R²</p><div id="reg"></div><h2 style="margin-top:18px">Top drivers</h2><div id="imp"></div></section>
+<section class="card"><h2>Afnan · Air-Quality Classification</h2><p>Random Forest Classifier · Accuracy + Macro F1</p><div id="clf"></div></section>
+<section class="card"><h2>Chiranjeevi · Anomaly Detection</h2><p>Isolation Forest · Unusual pollution episodes</p><div id="anomaly"></div></section>
 </div>
 <section class="card"><h2>Try it: CO category checker</h2>
 <label>CO concentration mg/m³ <b id="cov">2.2</b></label>
@@ -256,7 +257,7 @@ footer {
 <p>Health Risk Score: <b id="risk">4/10</b></p><p>Health advisory: <b id="adv">Sensitive groups reduce prolonged outdoor exertion.</b></p><p>Category: <b id="cat">Moderate</b> · Time-split validation (train first 80% hours, test last 20%, no future leakage): R² <b id="ts"></b></p></section>
 <section class="card"><h2>Confusion matrix + EDA</h2><div id="cm"></div>
 <p>Clean rows from 9,471 raw after removing -200 missing markers. Severe category only 5 rows, macro F1 honest limit. Top driver PT08.S2(NMHC), permutation importance in metrics.</p></section>
-<section class="card"><h2>Member 3 · Pollution-pattern clusters</h2><div id="clusters"></div></section>
+<section class="card"><h2>Dheeraj · Pollution-Pattern Clustering</h2><p>KMeans · 4 profiles interpreted</p><div id="clusters"></div></section>
 <section class="card"><h2>What should I do now?</h2>
 <p id="plain">Checking live air near you…</p>
 <p>No ML knowledge needed. VayuMitra turns sensor numbers into one clear answer: go out, wear a mask, or stay in. For morning run, kids playing outside, opening windows, or travelling, check verdict first.</p>
@@ -264,7 +265,7 @@ footer {
 <option value="12.2958,76.6394">Mysuru</option><option value="12.9716,77.5946">Bengaluru</option>
 <option value="28.6139,77.2090">Delhi</option><option value="19.0760,72.8777">Mumbai</option></select></label>
 <p id="city-live">Select city for live air quality.</p></section>
-<section class="card"><h2>Member 4 · Integrated explanation</h2><p id="explain"></p>
+<section class="card"><h2>All Members · Dashboard Integration</h2><p>Predicted CO · Category · Anomaly status · Explanation</p><p id="explain"></p>
 <p><span class="tag">Historical dataset results</span><span class="tag warn">Not live Mysuru readings</span><span class="tag">OpenAQ can supply live local data later</span></p></section>
 </main>
 <footer>Deliverables: cleaned data, train.py, saved models (.pkl), metrics.json, this dashboard. Limitations: sensor drift, missing values removed, CO category thresholds documented in train.py, historical Italy data does not equal local conditions.</footer>
@@ -287,8 +288,8 @@ document.getElementById('kpis').innerHTML=[
  [m.rows_clean.toLocaleString(),'clean hourly observations'],
  [rf.R2,'Random Forest R² (CO prediction)'],
  [rf.MAE+' mg/m³','Random Forest MAE'],
- [(m.classification.accuracy*100).toFixed(1)+'%','category accuracy'],
- [m.anomaly.count,'anomalies flagged ('+m.anomaly.pct+'%)'],
+ [(m.classification.accuracy*100).toFixed(1)+'%','Afnan · category accuracy'],
+ [m.anomaly.count,'Chiranjeevi · anomalies flagged ('+m.anomaly.pct+'%)'],
  [m.latest.category,'latest dataset category']
 ].map(x=>`<div class="card kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
 document.getElementById('reg').innerHTML=`<table><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr>
@@ -298,6 +299,8 @@ document.getElementById('imp').innerHTML=m.feature_importance.slice(0,5).map(x=>
 const c=m.classification;
 document.getElementById('clf').innerHTML=`<p>Accuracy <b>${(c.accuracy*100).toFixed(1)}%</b>, macro F1 <b>${c.macro_F1}</b>. Thresholds mg/m³: Good ≤2, Moderate 2–4, Poor 4–10, Severe &gt;10.</p>
 <table><tr><th>Category</th><th>Rows</th></tr>${Object.entries(c.class_counts).map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>
+`;
+document.getElementById('anomaly').innerHTML=`<p>Anomalies flagged <b>${m.anomaly.count} (${m.anomaly.pct}%)</b>.</p>
 <p>Anomaly mean CO <b>${m.anomaly.mean_CO_anomaly}</b> vs normal <b>${m.anomaly.mean_CO_normal}</b> mg/m³, so flagged episodes really are dirtier air.</p>`;
 document.getElementById('cm').innerHTML='<table><tr><th></th>'+c.labels.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+c.confusion_matrix.map((r,i)=>'<tr><td><b>'+c.labels[i]+'</b></td>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>';
 document.getElementById('clusters').innerHTML=`<table><tr><th>Profile</th><th>Rows</th><th>Mean CO</th><th>Mean NO₂</th><th>Temp</th><th>Humidity</th></tr>
