@@ -1,0 +1,558 @@
+{
+  "dataset": "UCI Air Quality, historical 2004-2005",
+  "rows_clean": 6941,
+  "target": "CO(GT) mg/m3",
+  "features": [
+    "PT08.S1(CO)",
+    "C6H6(GT)",
+    "PT08.S2(NMHC)",
+    "NOx(GT)",
+    "PT08.S3(NOx)",
+    "NO2(GT)",
+    "PT08.S4(NO2)",
+    "PT08.S5(O3)",
+    "T",
+    "RH",
+    "AH"
+  ],
+  "regression": {
+    "LinearRegression": {
+      "MAE": 0.2584,
+      "RMSE": 0.3978,
+      "R2": 0.9162
+    },
+    "RandomForest": {
+      "MAE": 0.2328,
+      "RMSE": 0.3744,
+      "R2": 0.9257
+    }
+  },
+  "feature_importance": [
+    [
+      "PT08.S2(NMHC)",
+      0.7035
+    ],
+    [
+      "C6H6(GT)",
+      0.1667
+    ],
+    [
+      "NOx(GT)",
+      0.0327
+    ],
+    [
+      "NO2(GT)",
+      0.0197
+    ],
+    [
+      "PT08.S1(CO)",
+      0.0185
+    ],
+    [
+      "T",
+      0.0161
+    ],
+    [
+      "PT08.S3(NOx)",
+      0.0116
+    ],
+    [
+      "PT08.S5(O3)",
+      0.0107
+    ],
+    [
+      "RH",
+      0.0072
+    ],
+    [
+      "AH",
+      0.0069
+    ],
+    [
+      "PT08.S4(NO2)",
+      0.0065
+    ]
+  ],
+  "classification": {
+    "accuracy": 0.8891,
+    "macro_F1": 0.65,
+    "labels": [
+      "Good",
+      "Moderate",
+      "Poor",
+      "Severe"
+    ],
+    "confusion_matrix": [
+      [
+        704,
+        67,
+        0,
+        0
+      ],
+      [
+        33,
+        403,
+        34,
+        0
+      ],
+      [
+        0,
+        19,
+        128,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ],
+    "class_counts": {
+      "Good": 3852,
+      "Moderate": 2348,
+      "Poor": 736,
+      "Severe": 5
+    },
+    "thresholds_mg_m3": {
+      "Good": "<=2",
+      "Moderate": "2-4",
+      "Poor": "4-10",
+      "Severe": ">10"
+    }
+  },
+  "anomaly": {
+    "count": 209,
+    "pct": 3.01,
+    "mean_CO_anomaly": 5.195,
+    "mean_CO_normal": 2.089
+  },
+  "clusters": [
+    {
+      "name": "Clean background",
+      "n": 1873,
+      "mean_CO": 0.909,
+      "mean_NO2": 73.762,
+      "mean_T": 13.977,
+      "mean_RH": 51.325
+    },
+    {
+      "name": "Moderate urban",
+      "n": 2160,
+      "mean_CO": 1.932,
+      "mean_NO2": 98.042,
+      "mean_T": 26.331,
+      "mean_RH": 39.814
+    },
+    {
+      "name": "High pollution",
+      "n": 1553,
+      "mean_CO": 2.148,
+      "mean_NO2": 144.817,
+      "mean_T": 10.59,
+      "mean_RH": 54.146
+    },
+    {
+      "name": "Severe episode",
+      "n": 1355,
+      "mean_CO": 4.382,
+      "mean_NO2": 159.094,
+      "mean_T": 17.519,
+      "mean_RH": 53.926
+    }
+  ],
+  "recent_48h": [
+    {
+      "datetime": "2005-04-02 14:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.799
+    },
+    {
+      "datetime": "2005-04-02 15:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.788
+    },
+    {
+      "datetime": "2005-04-02 16:00:00",
+      "CO(GT)": 0.9,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.962
+    },
+    {
+      "datetime": "2005-04-02 17:00:00",
+      "CO(GT)": 1.1,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.16
+    },
+    {
+      "datetime": "2005-04-02 18:00:00",
+      "CO(GT)": 1.1,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.278
+    },
+    {
+      "datetime": "2005-04-02 19:00:00",
+      "CO(GT)": 1.2,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.22
+    },
+    {
+      "datetime": "2005-04-02 20:00:00",
+      "CO(GT)": 1.1,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.133
+    },
+    {
+      "datetime": "2005-04-02 21:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.752
+    },
+    {
+      "datetime": "2005-04-02 22:00:00",
+      "CO(GT)": 0.7,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.732
+    },
+    {
+      "datetime": "2005-04-02 23:00:00",
+      "CO(GT)": 0.7,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.766
+    },
+    {
+      "datetime": "2005-04-03 00:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.818
+    },
+    {
+      "datetime": "2005-04-03 01:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.931
+    },
+    {
+      "datetime": "2005-04-03 02:00:00",
+      "CO(GT)": 0.7,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.811
+    },
+    {
+      "datetime": "2005-04-03 03:00:00",
+      "CO(GT)": 0.8,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.851
+    },
+    {
+      "datetime": "2005-04-03 04:00:00",
+      "CO(GT)": 0.5,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.605
+    },
+    {
+      "datetime": "2005-04-03 05:00:00",
+      "CO(GT)": 0.3,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.413
+    },
+    {
+      "datetime": "2005-04-03 06:00:00",
+      "CO(GT)": 0.4,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.623
+    },
+    {
+      "datetime": "2005-04-03 07:00:00",
+      "CO(GT)": 0.6,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.674
+    },
+    {
+      "datetime": "2005-04-03 08:00:00",
+      "CO(GT)": 0.7,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.754
+    },
+    {
+      "datetime": "2005-04-03 09:00:00",
+      "CO(GT)": 1.2,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.272
+    },
+    {
+      "datetime": "2005-04-03 10:00:00",
+      "CO(GT)": 1.4,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.307
+    },
+    {
+      "datetime": "2005-04-03 11:00:00",
+      "CO(GT)": 1.3,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.373
+    },
+    {
+      "datetime": "2005-04-03 12:00:00",
+      "CO(GT)": 1.4,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.38
+    },
+    {
+      "datetime": "2005-04-03 13:00:00",
+      "CO(GT)": 1.0,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.16
+    },
+    {
+      "datetime": "2005-04-03 14:00:00",
+      "CO(GT)": 1.0,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.128
+    },
+    {
+      "datetime": "2005-04-03 15:00:00",
+      "CO(GT)": 1.1,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.241
+    },
+    {
+      "datetime": "2005-04-03 16:00:00",
+      "CO(GT)": 1.3,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.359
+    },
+    {
+      "datetime": "2005-04-03 17:00:00",
+      "CO(GT)": 1.4,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.453
+    },
+    {
+      "datetime": "2005-04-03 18:00:00",
+      "CO(GT)": 1.2,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 1.433
+    },
+    {
+      "datetime": "2005-04-03 19:00:00",
+      "CO(GT)": 2.7,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 2.525
+    },
+    {
+      "datetime": "2005-04-03 20:00:00",
+      "CO(GT)": 2.5,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 1.899
+    },
+    {
+      "datetime": "2005-04-03 21:00:00",
+      "CO(GT)": 1.5,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 1.487
+    },
+    {
+      "datetime": "2005-04-03 22:00:00",
+      "CO(GT)": 1.6,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 1.473
+    },
+    {
+      "datetime": "2005-04-03 23:00:00",
+      "CO(GT)": 1.2,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 1.277
+    },
+    {
+      "datetime": "2005-04-04 00:00:00",
+      "CO(GT)": 0.9,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.929
+    },
+    {
+      "datetime": "2005-04-04 01:00:00",
+      "CO(GT)": 0.6,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.623
+    },
+    {
+      "datetime": "2005-04-04 02:00:00",
+      "CO(GT)": 0.5,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.553
+    },
+    {
+      "datetime": "2005-04-04 03:00:00",
+      "CO(GT)": 0.4,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.464
+    },
+    {
+      "datetime": "2005-04-04 05:00:00",
+      "CO(GT)": 0.5,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "Clean background",
+      "predicted_CO": 0.511
+    },
+    {
+      "datetime": "2005-04-04 06:00:00",
+      "CO(GT)": 1.1,
+      "category": "Good",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 1.126
+    },
+    {
+      "datetime": "2005-04-04 07:00:00",
+      "CO(GT)": 4.0,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "Severe episode",
+      "predicted_CO": 3.84
+    },
+    {
+      "datetime": "2005-04-04 08:00:00",
+      "CO(GT)": 5.0,
+      "category": "Poor",
+      "anomaly": false,
+      "profile": "Severe episode",
+      "predicted_CO": 4.713
+    },
+    {
+      "datetime": "2005-04-04 09:00:00",
+      "CO(GT)": 3.9,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "Severe episode",
+      "predicted_CO": 3.565
+    },
+    {
+      "datetime": "2005-04-04 10:00:00",
+      "CO(GT)": 3.1,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "Severe episode",
+      "predicted_CO": 3.041
+    },
+    {
+      "datetime": "2005-04-04 11:00:00",
+      "CO(GT)": 2.4,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 2.336
+    },
+    {
+      "datetime": "2005-04-04 12:00:00",
+      "CO(GT)": 2.4,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "High pollution",
+      "predicted_CO": 2.395
+    },
+    {
+      "datetime": "2005-04-04 13:00:00",
+      "CO(GT)": 2.1,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "Moderate urban",
+      "predicted_CO": 2.015
+    },
+    {
+      "datetime": "2005-04-04 14:00:00",
+      "CO(GT)": 2.2,
+      "category": "Moderate",
+      "anomaly": false,
+      "profile": "Moderate urban",
+      "predicted_CO": 2.161
+    }
+  ],
+  "latest": {
+    "datetime": "2005-04-04 14:00:00",
+    "CO(GT)": 2.2,
+    "category": "Moderate",
+    "anomaly": false,
+    "profile": "Moderate urban",
+    "predicted_CO": 2.161
+  }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VayuMitra — Air Quality Intelligence</title>
+<style>
+:root{--teal:#0a3d46;--dark:#00323b;--green:#00d97a;--mint:#eff6f1;--ink:#0b2b33;--muted:#5f7a7a;--line:#d8e4e0}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--dark);color:#fff;padding:28px 32px}
+.eyebrow{color:var(--green);letter-spacing:.18em;font-size:12px;font-weight:700}
+h1{margin:8px 0;font-size:40px}h1 span{color:var(--green)}
+.sub{color:#cfe3de;max-width:760px;line-height:1.5}
+main{padding:24px 32px;display:grid;gap:20px;max-width:1240px;margin:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card{border:1px solid var(--line);padding:18px;background:#fff}
+.kpi b{font-size:32px;color:var(--teal);display:block}.kpi span{color:var(--muted);font-size:13px}
+h2{color:var(--teal);margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--mint)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.bar{height:10px;background:var(--mint);margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--green)}
+.tag{display:inline-block;background:var(--mint);border-left:4px solid var(--green);padding:6px 10px;margin:4px;font-size:13px}
+.warn{border-left-color:#b54708;background:#fffaeb}
+footer{color:var(--muted);padding:20px 32px;font-size:13px;line-height:1.6}
+canvas{width:100%;height:220px}
+</style></head><body>
+<header><div class="eyebrow">PROJECT VAYUMITRA · ML HACKATHON</div>
+<h1>Smart air pollution prediction, <span>explained.</span></h1>
+<p class="sub">Historical UCI Air Quality sensor data (2004–2005, not live local readings). Regression predicts CO, classification bands air quality, anomaly detection flags unusual episodes, clustering groups pollution profiles.</p></header>
+<main>
+<section class="kpis" id="kpis"></section>
+<section class="card"><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2><canvas id="chart" width="1100" height="220"></canvas></section>
+<div class="grid">
+<section class="card"><h2>Member 1 · Pollutant prediction</h2><div id="reg"></div><h2 style="margin-top:18px">Top drivers</h2><div id="imp"></div></section>
+<section class="card"><h2>Member 2 · Classification + anomaly</h2><div id="clf"></div></section>
+</div>
+<section class="card"><h2>Member 3 · Pollution-pattern clusters</h2><div id="clusters"></div></section>
+<section class="card"><h2>Member 4 · Integrated explanation</h2><p id="explain"></p>
+<p><span class="tag">Historical dataset results</span><span class="tag warn">Not live Mysuru readings</span><span class="tag">OpenAQ can supply live local data later</span></p></section>
+</main>
+<footer>Deliverables: cleaned data, train.py, saved models (.pkl), metrics.json, this dashboard. Limitations: sensor drift, missing values removed, CO category thresholds documented in train.py, historical Italy data does not equal local conditions.</footer>
+<script>
+const m=__METRICS__;
+const rf=m.regression.RandomForest, lr=m.regression.LinearRegression;
+document.getElementById('kpis').innerHTML=[
+ [m.rows_clean.toLocaleString(),'clean hourly observations'],
+ [rf.R2,'Random Forest R² (CO prediction)'],
+ [rf.MAE+' mg/m³','Random Forest MAE'],
+ [(m.classification.accuracy*100).toFixed(1)+'%','category accuracy'],
+ [m.anomaly.count,'anomalies flagged ('+m.anomaly.pct+'%)'],
+ [m.latest.category,'latest dataset category']
+].map(x=>`<div class="card kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+document.getElementById('reg').innerHTML=`<table><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr>
+<tr><td>Linear Regression</td><td>${lr.MAE}</td><td>${lr.RMSE}</td><td>${lr.R2}</td></tr>
+<tr><td><b>Random Forest</b></td><td><b>${rf.MAE}</b></td><td><b>${rf.RMSE}</b></td><td><b>${rf.R2}</b></td></tr></table>`;
+document.getElementById('imp').innerHTML=m.feature_importance.slice(0,5).map(x=>`${x[0]} ${(x[1]*100).toFixed(1)}%<div class="bar"><i style="width:${x[1]*100}%"></i></div>`).join('');
+const c=m.classification;
+document.getElementById('clf').innerHTML=`<p>Accuracy <b>${(c.accuracy*100).toFixed(1)}%</b>, macro F1 <b>${c.macro_F1}</b>. Thresholds mg/m³: Good ≤2, Moderate 2–4, Poor 4–10, Severe &gt;10.</p>
+<table><tr><th>Category</th><th>Rows</th></tr>${Object.entries(c.class_counts).map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>
+<p>Anomaly mean CO <b>${m.anomaly.mean_CO_anomaly}</b> vs normal <b>${m.anomaly.mean_CO_normal}</b> mg/m³, so flagged episodes really are dirtier air.</p>`;
+document.getElementById('clusters').innerHTML=`<table><tr><th>Profile</th><th>Rows</th><th>Mean CO</th><th>Mean NO₂</th><th>Temp</th><th>Humidity</th></tr>
+${m.clusters.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.n}</td><td>${x.mean_CO}</td><td>${x.mean_NO2}</td><td>${x.mean_T}°C</td><td>${x.mean_RH}%</td></tr>`).join('')}</table>`;
+document.getElementById('explain').textContent=`Latest historical reading: CO ${m.latest['CO(GT)']} mg/m³, predicted ${m.latest.predicted_CO}, category ${m.latest.category}, profile ${m.latest.profile}, anomaly ${m.latest.anomaly?'yes':'no'}. Prediction error on test data averages ${rf.MAE} mg/m³, so treat values near a category boundary as uncertain.`;
+const cv=document.getElementById('chart'),ctx=cv.getContext('2d'),d=m.recent_48h;
+const max=Math.max(...d.map(x=>Math.max(x['CO(GT)'],x.predicted_CO)))*1.15;
+function line(key,color){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
+ d.forEach((x,i)=>{const px=30+i*(1040/(d.length-1)),py=200-(x[key]/max)*175;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()}
+ctx.strokeStyle='#d8e4e0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,200);ctx.lineTo(1070,200);ctx.stroke();
+line('CO(GT)','#0a3d46');line('predicted_CO','#00d97a');
+ctx.fillStyle='#0a3d46';ctx.font='14px sans-serif';ctx.fillText('actual',40,24);
+ctx.fillStyle='#00a35c';ctx.fillText('predicted',110,24);
+d.forEach((x,i)=>{if(x.anomaly){ctx.fillStyle='#b54708';ctx.beginPath();ctx.arc(30+i*(1040/(d.length-1)),200-(x['CO(GT)']/max)*175,5,0,7);ctx.fill()}});
+</script></body></html>
