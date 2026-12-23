@@ -92,6 +92,12 @@ export default function Home() {
         {bot && <p><b>VayuMitra:</b> {bot}</p>}
       </AnimatedCard>
     </section>
+    <AnimatedCard style={{...card,marginTop:16}}><h2>What should I do now?</h2><p>{verdict}</p>
+      <p>No ML knowledge needed. Morning run, kids playing outside, opening windows, travelling, check verdict first.</p></AnimatedCard>
+    <AnimatedCard style={{...card,marginTop:16}}><h2>All Members · Dashboard Integration</h2>
+      <p>Ash prediction · Afnan classification · Chiranjeevi anomaly · Dheeraj clustering. Four models integrated, one plain answer.</p>
+      <p>Health advisory: {cat==="Good"?"Enjoy outdoor activity.":cat==="Moderate"?"Sensitive groups reduce prolonged exertion.":cat==="Poor"?"Wear mask, limit outdoor exercise.":"Avoid outdoor activity."}</p>
+    </AnimatedCard>
     <AnimatedCard style={{...card,marginTop:16}}><h2>Confusion matrix + EDA</h2>
       <pre style={{overflowX:"auto"}}>{JSON.stringify(metrics.classification.confusion_matrix)}</pre>
       <p>Clean rows from raw after removing -200 markers. Severe category rare, honest limit.</p>
