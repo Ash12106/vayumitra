@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { aqiCategory, fetchAirQuality, forecastOffset, formatValue, searchPlaces, trendDirection } from "../lib/openMeteoAir";
+import { fetchAirQuality, forecastOffset, formatValue, searchPlaces, trendDirection } from "../lib/openMeteoAir";
+import { backendRequest } from "../lib/backendApi";
 
 const AQIMap = dynamic(() => import("./AQIMap"), { ssr: false, loading: () => <div className="surface map-empty">Loading the OpenStreetMap view…</div> });
 const pollutants = [["PM2.5", "pm2_5"], ["PM10", "pm10"]];
@@ -31,6 +32,15 @@ function ForecastChart({ data }) {
 }
 
 function placeKey(place) { return `${Number(place.latitude).toFixed(5)},${Number(place.longitude).toFixed(5)}`; }
+const LOCATION_STORAGE = "vayumitra.map.location.v1";
+const LEGEND = [["Good", "#32a05e"], ["Satisfactory", "#91b63c"], ["Moderate", "#e4ae31"], ["Poor", "#e66b32"], ["Very Poor", "#bd3343"], ["Severe", "#743365"], ["Unavailable", "#a5a9a3"]];
+
+function savedLocation() {
+  try {
+    const place = JSON.parse(localStorage.getItem(LOCATION_STORAGE));
+    return place && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) && Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 180 ? place : null;
+  } catch { return null; }
+}
 
 export default function HeatmapDashboard() {
   const [locations, setLocations] = useState([]);
@@ -39,6 +49,42 @@ export default function HeatmapDashboard() {
   const [results, setResults] = useState([]);
   const [searchState, setSearchState] = useState("idle");
   const [searchError, setSearchError] = useState("");
+  const [mapData, setMapData] = useState(null);
+  const [mapError, setMapError] = useState("");
+  const [mapLoading, setMapLoading] = useState(true);
+  const [mapRefresh, setMapRefresh] = useState(0);
+  const [selectedCell, setSelectedCell] = useState(null);
+  const [focusedPlace, setFocusedPlace] = useState(null);
+  const [mapReset, setMapReset] = useState(0);
+  const [remembered, setRemembered] = useState(false);
+
+  useEffect(() => {
+    const place = savedLocation();
+    if (!place) return;
+    const key = placeKey(place);
+    setRemembered(true);
+    setLocations([{ key, place, status: "queued", data: null, error: "" }]);
+    setActiveKey(key);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setMapLoading(true);
+    setMapError("");
+    backendRequest("/air-quality/india-map", { signal: controller.signal })
+      .then(data => {
+        if (!Array.isArray(data?.features)) throw new Error("The India map response is unavailable.");
+        setMapData(data);
+      })
+      .catch(error => { if (!controller.signal.aborted) setMapError(error.message); })
+      .finally(() => { if (!controller.signal.aborted) setMapLoading(false); });
+    return () => controller.abort();
+  }, [mapRefresh]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setMapRefresh(value => value + 1), 30 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const active = useMemo(() => locations.find(item => item.key === activeKey) || locations[0] || null, [locations, activeKey]);
   const queuedKeys = locations.filter(item => item.status === "queued").map(item => item.key).join("|");
@@ -73,20 +119,38 @@ export default function HeatmapDashboard() {
     const key = placeKey(place);
     setLocations(current => current.some(item => item.key === key) ? current : [...current, { key, place, status: "queued", data: null, error: "" }]);
     setActiveKey(key);
+    setFocusedPlace(place);
     setResults([]);
     setSearchState("idle");
   }
 
+  function selectLocation(key) {
+    setActiveKey(key);
+    const place = locations.find(item => item.key === key)?.place;
+    if (place) setFocusedPlace({ ...place });
+  }
+
   function detectLocation() {
     setSearchError("");
+    const saved = savedLocation();
+    if (saved) { addPlace(saved); return; }
     if (!navigator.geolocation) { setSearchError("This browser has no geolocation support. Search for a place instead."); return; }
     setSearchState("loading");
     navigator.geolocation.getCurrentPosition(result => {
-      addPlace({ name: "Device location", latitude: result.coords.latitude, longitude: result.coords.longitude });
+      const place = { name: "Device location", latitude: result.coords.latitude, longitude: result.coords.longitude };
+      try { localStorage.setItem(LOCATION_STORAGE, JSON.stringify(place)); setRemembered(true); } catch { setSearchError("Location could not be saved in this browser."); }
+      addPlace(place);
     }, error => {
       setSearchState("unavailable");
       setSearchError(error.code === error.PERMISSION_DENIED ? "Location permission was declined. Search for a place instead." : "Device location is unavailable. Search for a place instead.");
     }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+  }
+
+  function forgetLocation() {
+    try { localStorage.removeItem(LOCATION_STORAGE); } catch { /* Storage may be disabled. */ }
+    setRemembered(false);
+    setLocations(current => current.filter(item => item.place.name !== "Device location"));
+    setFocusedPlace(null);
   }
 
   function refreshAll() {
@@ -94,6 +158,7 @@ export default function HeatmapDashboard() {
   }
 
   const current = active?.data?.current;
+  const cell = mapData?.features.find(feature => feature.properties.id === selectedCell)?.properties;
   const plusSix = active?.data ? forecastOffset(active.data, 6) : null;
   const plus24 = active?.data ? forecastOffset(active.data, 24) : null;
   const hourlyAqi = active?.data?.hourly?.us_aqi || [];
@@ -101,19 +166,29 @@ export default function HeatmapDashboard() {
   return <div className="heatmap-dashboard">
     <section className="surface heatmap-tools" aria-label="Add map locations">
       <form className="aqi-search-form" onSubmit={search}><label className="visually-hidden" htmlFor="map-place-search">Add a map location</label><input id="map-place-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search and add a city or place" maxLength={120} /><button type="submit" disabled={!query.trim() || searchState === "loading"}>{searchState === "loading" ? "Working…" : "Add location"}</button></form>
-      <button type="button" className="quiet-button light-button" onClick={detectLocation}>Add my location</button>
-      <button type="button" className="quiet-button light-button" onClick={refreshAll} disabled={!locations.length}>Refresh all</button>
+      <button type="button" className="quiet-button light-button" onClick={detectLocation}>{remembered ? "Use saved location" : "Add my location"}</button>
+      {remembered && <button type="button" className="quiet-button light-button" onClick={forgetLocation}>Forget saved location</button>}
+      <button type="button" className="quiet-button light-button" onClick={() => { refreshAll(); setMapRefresh(value => value + 1); }} disabled={mapLoading}>Refresh map</button>
+      <p className="map-location-note">{remembered ? "Your device location is saved in this browser." : "Add my location saves your coordinates in this browser after permission."}</p>
       {searchError && <p role="status" className="aqi-error">{searchError}</p>}
       {searchState === "empty" && <p role="status" className="aqi-error">No matching place was returned by Open-Meteo Geocoding.</p>}
       {results.length > 0 && <div className="place-results map-place-results">{results.map(place => <button type="button" key={placeKey(place)} onClick={() => addPlace(place)}>{[place.name, place.admin1, place.country].filter(Boolean).join(", ")}<small>{place.latitude.toFixed(4)}, {place.longitude.toFixed(4)}</small></button>)}</div>}
     </section>
 
     <div className="heatmap-grid">
-      <section className="map-panel"><div className="section-heading"><div><p className="eyebrow">LIVE API FEED</p><h2>Current US AQI map</h2></div><span className="section-aside">Only locations you add are shown</span></div><AQIMap locations={locations.filter(item => item.status !== "queued")} activeKey={activeKey} onSelect={setActiveKey} /><p className="aqi-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · Data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> · CAMS forecast data</p></section>
+      <section className="map-panel"><div className="section-heading"><div><p className="eyebrow">INDIA · MODEL FEED</p><h2>India AQI heatmap</h2></div><span className="section-aside">Hover or focus a cell for its estimate</span></div>
+        <div className="map-actions"><button type="button" className="quiet-button light-button" onClick={() => { setFocusedPlace(null); setMapReset(value => value + 1); }}>Full India view</button></div>
+        <AQIMap mapData={mapData} locations={locations.filter(item => item.status !== "queued")} activeKey={activeKey} focusedPlace={focusedPlace} reset={mapReset} onSelect={selectLocation} onSelectCell={setSelectedCell} />
+        <div className="map-legend" aria-label="India AQI categories">{LEGEND.map(([label, color]) => <span key={label}><i style={{ backgroundColor: color }} />{label}</span>)}</div>
+        {mapLoading && <p role="status" className="aqi-timestamp">Loading India model estimates…</p>}
+        {mapError && <p role="alert" className="aqi-error">{mapError} {mapData ? "Previously loaded estimates remain visible." : "No estimates are shown."}</p>}
+        {mapData?.partial && <p className="aqi-error">Some model cells are unavailable and shown in grey.</p>}
+        {cell && <div className="surface map-cell-detail" role="status"><strong>{cell.estimate?.value != null || cell.estimate?.lower_bound ? `India AQI ${cell.estimate.lower_bound ? `≥${cell.estimate.lower_bound}` : cell.estimate.value} · ${cell.estimate.category}` : "India AQI unavailable"}</strong><span>Model sample {cell.latitude.toFixed(2)}°, {cell.longitude.toFixed(2)}° {cell.time && `· ${cell.time} UTC`}</span><button type="button" className="quiet-button light-button" onClick={() => setSelectedCell(null)}>Clear selection</button></div>}
+        <p className="aqi-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> · CAMS model estimates using CPCB breakpoints. Cells are broad area samples, not station readings. Borders by Natural Earth.</p></section>
 
-      <aside className="surface map-locations"><p className="eyebrow">MONITORING LIST</p><h2>Your locations</h2>{!locations.length && <p className="history-empty">Search for or detect a place to add it to this map. No locations or AQI values are preloaded.</p>}
-        <div className="map-location-list">{locations.map(item => <div className={`map-location-item ${activeKey === item.key ? "selected" : ""}`} key={item.key}><button type="button" onClick={() => setActiveKey(item.key)}><strong>{item.place.name}</strong><span>{item.status === "ready" ? `US AQI ${formatValue(item.data.current.us_aqi, 0)} · ${aqiCategory(item.data.current.us_aqi)}` : item.status === "loading" || item.status === "queued" ? "Fetching current conditions…" : `Unavailable · ${item.error}`}</span></button><button type="button" className="remove-location" aria-label={`Remove ${item.place.name}`} onClick={() => setLocations(currentList => currentList.filter(value => value.key !== item.key))}>×</button></div>)}</div>
-      </aside>
+      {locations.length > 0 && <aside className="surface map-locations"><p className="eyebrow">MONITORING LIST</p><h2>Your locations</h2>
+        <div className="map-location-list">{locations.map(item => <div className={`map-location-item ${activeKey === item.key ? "selected" : ""}`} key={item.key}><button type="button" onClick={() => selectLocation(item.key)}><strong>{item.place.name}</strong><span>{item.status === "ready" ? `India AQI ${item.data.india_aqi_estimate?.value ?? (item.data.india_aqi_estimate?.lower_bound ? "≥401" : "Unavailable")} · ${item.data.india_aqi_estimate?.category || "Unavailable"}` : item.status === "loading" || item.status === "queued" ? "Fetching current conditions…" : `Unavailable · ${item.error}`}</span></button><button type="button" className="remove-location" aria-label={`Remove ${item.place.name}`} onClick={() => setLocations(currentList => currentList.filter(value => value.key !== item.key))}>×</button></div>)}</div>
+      </aside>}
     </div>
 
     {active && <section className="surface trend-panel" aria-labelledby="trend-title"><div className="section-heading"><div><p className="eyebrow">CAMS AIR-QUALITY FORECAST</p><h2 id="trend-title">24-hour forecast · {active.place.name}</h2></div><span className="section-aside">Open-Meteo hourly series · model guidance</span></div>
