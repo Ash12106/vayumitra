@@ -3,7 +3,7 @@ import json
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,86 @@ LINEAR = METRICS["linear_model"]
 
 app = FastAPI(title="VayuMitra API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+@app.get("/places/search")
+def search_places(name: str = Query(min_length=1, max_length=120)):
+    """Resolve a user-entered place using Open-Meteo Geocoding."""
+    from live_aqi import AirQualityServiceError, search_places as lookup
+    try:
+        return {"places": lookup(name)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AirQualityServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.get("/air-quality")
+def current_air_quality(
+    latitude: float = Query(ge=-90, le=90),
+    longitude: float = Query(ge=-180, le=180),
+):
+    """Fetch current and hourly Open-Meteo AQI data for resolved coordinates."""
+    from live_aqi import AirQualityServiceError, fetch_air_quality
+    try:
+        return fetch_air_quality(latitude, longitude)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AirQualityServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+class TaskClaim(BaseModel):
+    wallet_id: str
+    task_id: str
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class RewardRedemption(BaseModel):
+    wallet_id: str
+    reward_id: str
+
+
+@app.get("/credits/catalog")
+def credits_catalog():
+    from credits_engine import catalog
+    return catalog()
+
+
+@app.get("/credits/{wallet_id}")
+def get_credits(wallet_id: str):
+    from credits_engine import WalletError, get_wallet
+    try:
+        return get_wallet(wallet_id)
+    except WalletError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/credits/tasks")
+def claim_credit_task(body: TaskClaim):
+    from credits_engine import WalletError, complete_task
+    from live_aqi import AirQualityServiceError, aqi_category, fetch_air_quality
+    try:
+        live = fetch_air_quality(body.latitude, body.longitude)
+        category = aqi_category(live.get("current", {}).get("us_aqi"))
+        if category in {"Unavailable", "Beyond displayed US AQI scale"}:
+            raise HTTPException(status_code=409, detail="A usable current Open-Meteo US AQI value is unavailable for this location.")
+        # The historical anomaly model has a different sensor schema, so no live bonus is applied.
+        return complete_task(body.wallet_id, body.task_id, category, False)
+    except WalletError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except AirQualityServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/credits/redeem")
+def redeem_credits(body: RewardRedemption):
+    from credits_engine import WalletError, redeem_reward
+    try:
+        return redeem_reward(body.wallet_id, body.reward_id)
+    except WalletError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 class SensorReading(BaseModel):

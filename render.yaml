@@ -2,8 +2,11 @@ services:
   - type: web
     name: vayumitra
     env: static
-    buildCommand: cd web && npm install && npm run build
+    buildCommand: cd web && npm ci && npm run build
     staticPublishPath: web/out
+    envVars:
+      - key: NEXT_PUBLIC_VAYUMITRA_API_URL
+        value: https://vayumitra-api.onrender.com
     routes:
       - type: rewrite
         source: /

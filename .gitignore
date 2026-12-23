@@ -5,3 +5,5 @@ __pycache__/
 web/.next/
 web/node_modules/
 web/out/
+wallet_store.json
+wallet_store.json.lock
