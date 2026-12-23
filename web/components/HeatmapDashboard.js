@@ -50,6 +50,10 @@ export default function HeatmapDashboard() {
   const [searchState, setSearchState] = useState("idle");
   const [searchError, setSearchError] = useState("");
   const [mapData, setMapData] = useState(null);
+  const [districts, setDistricts] = useState(null);
+  const [boundaryError, setBoundaryError] = useState("");
+  const [districtQuery, setDistrictQuery] = useState("");
+  const [focusedDistrict, setFocusedDistrict] = useState(null);
   const [mapError, setMapError] = useState("");
   const [mapLoading, setMapLoading] = useState(true);
   const [mapRefresh, setMapRefresh] = useState(0);
@@ -69,16 +73,32 @@ export default function HeatmapDashboard() {
 
   useEffect(() => {
     const controller = new AbortController();
+    fetch("/india-districts.geojson", { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error("District boundaries could not be loaded."); return response.json(); })
+      .then(data => { if (!Array.isArray(data?.features)) throw new Error("Invalid district boundaries."); setDistricts(data); })
+      .catch(error => { if (!controller.signal.aborted) setBoundaryError(error.message); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
     setMapLoading(true);
     setMapError("");
-    backendRequest("/air-quality/india-map", { signal: controller.signal })
-      .then(data => {
-        if (!Array.isArray(data?.features)) throw new Error("The India map response is unavailable.");
+    async function load() {
+      try {
+        const data = await backendRequest("/air-quality/india-map", { signal: controller.signal });
+        if (!data?.readings || !Number.isFinite(data.total)) throw new Error("The district feed is unavailable.");
+        if (controller.signal.aborted) return;
         setMapData(data);
-      })
-      .catch(error => { if (!controller.signal.aborted) setMapError(error.message); })
-      .finally(() => { if (!controller.signal.aborted) setMapLoading(false); });
-    return () => controller.abort();
+        if (data.status === "loading") timer = window.setTimeout(load, 4000);
+        else setMapLoading(false);
+      } catch (error) {
+        if (!controller.signal.aborted) { setMapError(error.message); setMapLoading(false); }
+      }
+    }
+    load();
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [mapRefresh]);
 
   useEffect(() => {
@@ -158,7 +178,11 @@ export default function HeatmapDashboard() {
   }
 
   const current = active?.data?.current;
-  const cell = mapData?.features.find(feature => feature.properties.id === selectedCell)?.properties;
+  const cell = districts?.features.find(feature => feature.properties.id === selectedCell)?.properties;
+  const cellReading = mapData?.readings?.[selectedCell];
+  const districtMatches = districtQuery.trim() && districts ? districts.features.filter(({ properties }) =>
+    `${properties.district} ${properties.state}`.toLowerCase().includes(districtQuery.trim().toLowerCase())
+  ).slice(0, 8) : [];
   const plusSix = active?.data ? forecastOffset(active.data, 6) : null;
   const plus24 = active?.data ? forecastOffset(active.data, 24) : null;
   const hourlyAqi = active?.data?.hourly?.us_aqi || [];
@@ -176,15 +200,20 @@ export default function HeatmapDashboard() {
     </section>
 
     <div className="heatmap-grid">
-      <section className="map-panel"><div className="section-heading"><div><p className="eyebrow">INDIA · MODEL FEED</p><h2>India AQI heatmap</h2></div><span className="section-aside">Hover or focus a cell for its estimate</span></div>
-        <div className="map-actions"><button type="button" className="quiet-button light-button" onClick={() => { setFocusedPlace(null); setMapReset(value => value + 1); }}>Full India view</button></div>
-        <AQIMap mapData={mapData} locations={locations.filter(item => item.status !== "queued")} activeKey={activeKey} focusedPlace={focusedPlace} reset={mapReset} onSelect={selectLocation} onSelectCell={setSelectedCell} />
+      <section className="map-panel"><div className="section-heading"><div><p className="eyebrow">INDIA · DISTRICT MODEL FEED</p><h2>District AQI heatmap</h2></div><span className="section-aside">Hover or focus a district for its estimate</span></div>
+        <div className="map-actions"><div className="district-search"><label className="visually-hidden" htmlFor="district-search">Find a district or state</label><input id="district-search" value={districtQuery} onChange={event => setDistrictQuery(event.target.value)} placeholder="Find a district or state" autoComplete="off" />
+          {districtMatches.length > 0 && <div className="place-results">{districtMatches.map(({ properties }) => <button type="button" key={properties.id} onClick={() => { setFocusedPlace(null); setFocusedDistrict(properties.id); setSelectedCell(properties.id); setDistrictQuery(""); }}>{properties.district} · {properties.state}</button>)}</div>}
+          {districtQuery.trim() && districts && !districtMatches.length && <p role="status">No matching district in this boundary dataset.</p>}
+        </div><button type="button" className="quiet-button light-button" onClick={() => { setFocusedPlace(null); setFocusedDistrict(null); setMapReset(value => value + 1); }}>Full India view</button></div>
+        <AQIMap districts={districts} readings={mapData?.readings || {}} locations={locations.filter(item => item.status !== "queued")} activeKey={activeKey} focusedPlace={focusedPlace} focusedDistrict={focusedDistrict} reset={mapReset} onSelect={selectLocation} onSelectCell={setSelectedCell} />
         <div className="map-legend" aria-label="India AQI categories">{LEGEND.map(([label, color]) => <span key={label}><i style={{ backgroundColor: color }} />{label}</span>)}</div>
-        {mapLoading && <p role="status" className="aqi-timestamp">Loading India model estimates…</p>}
+        {boundaryError && <p role="alert" className="aqi-error">{boundaryError}</p>}
+        {!districts && !boundaryError && <p role="status" className="aqi-timestamp">Loading district boundaries…</p>}
+        {mapLoading && <p role="status" className="aqi-timestamp">Loading district model samples · {mapData?.completed || 0} / {mapData?.total || "…"} checked. This can take a few minutes.</p>}
         {mapError && <p role="alert" className="aqi-error">{mapError} {mapData ? "Previously loaded estimates remain visible." : "No estimates are shown."}</p>}
-        {mapData?.partial && <p className="aqi-error">Some model cells are unavailable and shown in grey.</p>}
-        {cell && <div className="surface map-cell-detail" role="status"><strong>{cell.estimate?.value != null || cell.estimate?.lower_bound ? `India AQI ${cell.estimate.lower_bound ? `≥${cell.estimate.lower_bound}` : cell.estimate.value} · ${cell.estimate.category}` : "India AQI unavailable"}</strong><span>Model sample {cell.latitude.toFixed(2)}°, {cell.longitude.toFixed(2)}° {cell.time && `· ${cell.time} UTC`}</span><button type="button" className="quiet-button light-button" onClick={() => setSelectedCell(null)}>Clear selection</button></div>}
-        <p className="aqi-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> · CAMS model estimates using CPCB breakpoints. Cells are broad area samples, not station readings. Borders by Natural Earth.</p></section>
+        {(mapData?.status === "partial" || mapData?.status === "unavailable") && <p className="aqi-error">Some or all district estimates are unavailable and shown in grey.</p>}
+        {cell && <div className="surface map-cell-detail" role="status"><strong>{cell.district} · {cell.state}</strong><span>{cellReading?.estimate?.value != null || cellReading?.estimate?.lower_bound ? `India AQI ${cellReading.estimate.lower_bound ? `≥${cellReading.estimate.lower_bound}` : cellReading.estimate.value} · ${cellReading.estimate.category}` : "India AQI unavailable"}</span>{cellReading?.time && <span>{cellReading.time} UTC · model estimate</span>}<button type="button" className="quiet-button light-button" onClick={() => setSelectedCell(null)}>Clear selection</button></div>}
+        <p className="aqi-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> · District boundaries from <a href="https://github.com/yashveeeeeeer/india-geodata/releases/tag/admin%2Fdistricts" target="_blank" rel="noreferrer">LGD via India Geodata</a>. Each district uses one CAMS model sample and CPCB breakpoints. Boundaries may differ from current administrative changes.</p></section>
 
       {locations.length > 0 && <aside className="surface map-locations"><p className="eyebrow">MONITORING LIST</p><h2>Your locations</h2>
         <div className="map-location-list">{locations.map(item => <div className={`map-location-item ${activeKey === item.key ? "selected" : ""}`} key={item.key}><button type="button" onClick={() => selectLocation(item.key)}><strong>{item.place.name}</strong><span>{item.status === "ready" ? `India AQI ${item.data.india_aqi_estimate?.value ?? (item.data.india_aqi_estimate?.lower_bound ? "≥401" : "Unavailable")} · ${item.data.india_aqi_estimate?.category || "Unavailable"}` : item.status === "loading" || item.status === "queued" ? "Fetching current conditions…" : `Unavailable · ${item.error}`}</span></button><button type="button" className="remove-location" aria-label={`Remove ${item.place.name}`} onClick={() => setLocations(currentList => currentList.filter(value => value.key !== item.key))}>×</button></div>)}</div>
