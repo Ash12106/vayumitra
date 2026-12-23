@@ -11,6 +11,7 @@ const navigation = [
   { href: "/air-quality", number: "05", label: "Live AQI" },
   { href: "/heatmap", number: "06", label: "AQI map & trend" },
   { href: "/credits", number: "07", label: "VayuCredits" },
+  { href: "/redeem", number: "08", label: "Redeem store" },
 ];
 
 export default function DashboardShell({ children }) {
