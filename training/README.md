@@ -1,7 +1,6 @@
-# Model training code, one file per member
-Run from training/ folder:
-python member1_regression.py
-python member2_classification_anomaly.py
-python member3_clustering.py
-Each prints metrics and saves model to ../models/.
-Shared data loading and cleaning: ../train.py load()
+# Model training code, 4 members, 4 files
+python member1_regression.py        Ash, Random Forest Regressor
+python member2_classification.py    Afnan, Random Forest Classifier
+python member3_anomaly.py           Chiranjeevi, Isolation Forest
+python member4_clustering.py        Dheeraj, KMeans
+Run from training/ folder. Each prints metrics, saves model to ../models/.
