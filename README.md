@@ -1,5 +1,6 @@
 # VayuMitra
 
+Live dashboard: https://vayumitra-4hgh.onrender.com/
 Smart Air Pollution Prediction and Environmental Risk Analysis.
 
 
