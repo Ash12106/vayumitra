@@ -22,7 +22,11 @@ export default function DashboardShell({ children }) {
     <div className="app-shell">
       <aside className="sidebar">
         <Link className="brand" href="/" aria-label="VayuMitra home">
-          <span className="brand-mark" aria-hidden="true">V</span><span>VayuMitra</span>
+          <picture>
+            <source media="(max-width: 820px)" srcSet="/vayumitra-mark.png" />
+            <img className="brand-logo" src="/vayumitra-logo.png" alt="" />
+          </picture>
+          <span className="brand-mobile-name" aria-hidden="true">VayuMitra</span>
         </Link>
         <p className="sidebar-kicker">AIR QUALITY WORKSPACE</p>
         <nav className="side-nav" aria-label="Main navigation">
