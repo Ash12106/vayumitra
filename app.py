@@ -68,3 +68,28 @@ def predict(reading: SensorReading):
     return {"predicted_co_mg_m3": co, "category": cat, "health_advisory": advisory,
             "model": "LinearRegression serving model, RandomForest metrics in /metrics",
             "data_note": "Historical UCI model, not live local reading"}
+
+
+class ChatQuestion(BaseModel):
+    question: str
+    live_context: str = ""
+
+
+@app.post("/chat")
+def chat(body: ChatQuestion):
+    """Gemini chatbot grounded in live context and recorded metrics."""
+    import os, urllib.request, json as _json
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key:
+        return {"answer": "Chatbot key not configured on server yet."}
+    prompt = ("You are VayuMitra, plain-language air quality assistant. "
+              "Answer only from this live context and metrics, never invent numbers. "
+              f"Live: {body.live_context} Metrics: R2 0.9257, accuracy 0.889, anomaly 209, time-split R2 0.8323. "
+              f"Question: {body.question}")
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        data=_json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = _json.load(resp)
+    return {"answer": data["candidates"][0]["content"]["parts"][0]["text"]}
