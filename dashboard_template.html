@@ -245,7 +245,7 @@ footer {
 <section class="card"><h2>Live Mysuru air quality <span id="live-badge">fetching…</span></h2>
 <p id="live">Loading live Open-Meteo data, no hardcoded values.</p></section>
 <section class="kpis" id="kpis"></section>
-<section class="card"><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2><canvas id="chart" width="1100" height="220"></canvas></section>
+<section class="card"><h2>Last 48 hours in dataset: actual vs predicted CO (mg/m³)</h2><canvas id="chart" width="2200" height="440"></canvas></section>
 <div class="grid">
 <section class="card"><h2>Member 1 · Pollutant prediction</h2><div id="reg"></div><h2 style="margin-top:18px">Top drivers</h2><div id="imp"></div></section>
 <section class="card"><h2>Member 2 · Classification + anomaly</h2><div id="clf"></div></section>
@@ -287,7 +287,7 @@ document.getElementById('clusters').innerHTML=`<table><tr><th>Profile</th><th>Ro
 ${m.clusters.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.n}</td><td>${x.mean_CO}</td><td>${x.mean_NO2}</td><td>${x.mean_T}°C</td><td>${x.mean_RH}%</td></tr>`).join('')}</table>`;
 document.getElementById('explain').textContent=`Latest historical reading: CO ${m.latest['CO(GT)']} mg/m³, predicted ${m.latest.predicted_CO}, category ${m.latest.category}, profile ${m.latest.profile}, anomaly ${m.latest.anomaly?'yes':'no'}. Prediction error on test data averages ${rf.MAE} mg/m³, so treat values near a category boundary as uncertain.`;
 document.getElementById('ts').textContent=m.time_split_regression?m.time_split_regression.R2+' MAE '+m.time_split_regression.MAE:'n/a';
-const cv=document.getElementById('chart'),ctx=cv.getContext('2d'),d=m.recent_48h;
+const cv=document.getElementById('chart'),ctx=cv.getContext('2d'),d=m.recent_48h;ctx.scale(2,2);ctx.lineJoin='round';ctx.lineCap='round';
 const max=Math.max(...d.map(x=>Math.max(x['CO(GT)'],x.predicted_CO)))*1.15;
 function line(key,color){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
  d.forEach((x,i)=>{const px=30+i*(1040/(d.length-1)),py=200-(x[key]/max)*175;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()}
