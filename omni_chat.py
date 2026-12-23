@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from live_aqi import AirQualityServiceError, fetch_air_quality
+from forecast_chat import forecast_answer, history_answer, wants_forecast
 
 log = logging.getLogger("vayumitra.eva")
 CITIES = {
@@ -23,7 +24,7 @@ POLLUTANTS = {
     "carbon_monoxide": ("Carbon monoxide", r"\bco\b|\bcarbon monoxide\b"),
     "ozone": ("Ozone", r"\bo3\b|\bozone\b"),
 }
-AIR_TERMS = r"\b(air|aqi|pollution|pollutants?|pm\s*2[._]?5|pm\s*10|ozone|o3|co|no2|so2|carbon monoxide|nitrogen dioxide|sul(?:ph|f)ur dioxide|outdoors?|outside|masks?|asthma|health|exposure|windows?|exercise|safe|safety|breath\w*|smog|haze)\b"
+AIR_TERMS = r"\b(air|aqi|pollution|pollutants?|particles?|particulates?|pm\s*2[._]?5|pm\s*10|ozone|o3|co|no2|so2|carbon monoxide|nitrogen dioxide|sul(?:ph|f)ur dioxide|outdoors?|outside|masks?|asthma|health|exposure|windows?|exercise|safe|safety|breath\w*|smog|haze)\b"
 FUTURE_OR_PAST = r"\b(tomorrow|yesterday|forecast|next (?:day|week|hour)|last (?:day|week|hour)|historical|prediction)\b"
 URGENT_SYMPTOMS = r"\b(chest pain|cannot breathe|can.t breathe|severe shortness of breath|difficulty breathing)\b"
 
@@ -71,7 +72,10 @@ def _cities_in_question(question):
 
 
 def _context_for_city(city):
-    lat, lon = CITIES[city]
+    return _context_for_coordinates(city, *CITIES[city])
+
+
+def _context_for_coordinates(city, lat, lon):
     try:
         data = fetch_air_quality(lat, lon)
     except (AirQualityServiceError, ValueError):
@@ -82,6 +86,9 @@ def _context_for_city(city):
             "category": estimate.get("category"), "timestamp": current.get("time"),
             "timezone": data.get("timezone"), "units": data.get("current_units") or {},
             "pollutants": {key: current.get(key) for key in POLLUTANTS},
+            "dominant_pollutants": [key for key, value in (estimate.get("subindices") or {}).items()
+                                    if value == max((estimate.get("subindices") or {}).values(), default=None)],
+            "forecast": data.get("pollutant_forecast") or {},
             "source": "Open-Meteo CAMS model estimate, CPCB breakpoints"}
 
 
@@ -104,6 +111,18 @@ def _reading_answer(question, context):
                 "source": "reading-guidance"}
     if re.search(r"\b(why|cause|causes|explain|how does|calculated|difference|should|safe|safety|health|asthma|outside|outdoors?|mask|exercise|breath\w*|windows?|exposure)\b", question, re.I):
         return None
+    if re.search(r"\b(particles?|particulates?|dominant)\b", question, re.I):
+        from forecast_chat import LABELS
+        values = context.get("pollutants") or {}
+        parts = [f"{LABELS[key]} {values[key]} {(context.get('units') or {}).get(key) or '(unit unavailable)'}"
+                 for key in ("pm2_5", "pm10") if isinstance(values.get(key), (int, float))]
+        if not parts:
+            return _unavailable(city)
+        dominant = [LABELS[key] for key in context.get("dominant_pollutants", []) if key in LABELS]
+        detail = " Highest available AQI subindex · " + ", ".join(dominant) + "." if dominant else ""
+        return {"answer": f"Current Open-Meteo model estimates for {city} · {', '.join(parts)}. "
+                          f"PM10 includes finer particles such as PM2.5.{detail} Provider timestamp {_timestamp(context)}.",
+                "source": "open-meteo-model"}
     matched = [(key, label) for key, (label, pattern) in POLLUTANTS.items() if re.search(pattern, question, re.I)]
     if matched:
         values = context.get("pollutants") or {}
@@ -142,7 +161,7 @@ def _fallback(question, context):
     return "I can explain AQI and report the selected city's current model estimates. What would you like to know?"
 
 
-def answer_chat(question, context, history=None):
+def answer_chat(question, context, history=None, forecast_time=None):
     question = question.strip()
     if re.search(r"\b(hello|hi|hey|good morning|thanks|thank you)\b", question, re.I) and not _air_question(question):
         return {"answer": "Hello! I’m E.V.A. Ask me about the selected city's AQI, pollutants or outdoor exposure.",
@@ -157,10 +176,16 @@ def answer_chat(question, context, history=None):
         return {"answer": _fallback(question, context), "source": "assistant-guide"}
     if not isinstance(context, dict):
         context = {}
+    if wants_forecast(question, forecast_time):
+        return forecast_answer(question, context, forecast_time)
+    if re.search(r"\b(history|historical|previous|past)\b", question, re.I) and re.search(
+        r"\b(particles?|particulates?|pm\s*2[._]?5|pm\s*10)\b", question, re.I
+    ):
+        return history_answer(context)
     direct = _reading_answer(question, context)
     if direct:
         return direct
-    context_text = json.dumps(context, ensure_ascii=False)
+    context_text = json.dumps({key: value for key, value in context.items() if key != "forecast"}, ensure_ascii=False)
     prompt = ("You are E.V.A, VayuMitra's air-quality assistant. Answer in 2-4 short sentences. "
               "Use only the supplied current context for numerical readings. Describe values as model estimates, "
               "and state when data is missing. For explanations, avoid numerical claims. "
@@ -203,23 +228,35 @@ def answer_chat(question, context, history=None):
     return {"answer": _fallback(question, context), "source": "offline-fallback"}
 
 
-def chat_for_city(question, selected_city, history=None):
+def chat_for_city(question, selected_city, history=None, forecast_time=None, latitude=None, longitude=None):
     if re.search(URGENT_SYMPTOMS, question, re.I) or (not _air_question(question) and not history):
         return answer_chat(question, {}, history)
     requested = _cities_in_question(question)
     if len(requested) > 1:
         return {"answer": "Please ask about one city at a time.", "source": "assistant-guide"}
+    if not requested and selected_city != "Device location" and re.search(
+        r"\bmy (?:live |current )?(?:location|area|city)\b", question, re.I
+    ):
+        return {"answer": "Select Use my location to check your device location, or name a supported city.",
+                "source": "assistant-guide"}
     city = next(iter(requested), selected_city)
-    if not isinstance(city, str) or city not in CITIES:
+    device = city == "Device location" and not requested and latitude is not None and longitude is not None
+    if not device and (not isinstance(city, str) or city not in CITIES):
         return {"answer": "Please select Mysuru, Bengaluru, Delhi or Mumbai to check a reading.", "source": "assistant-guide"}
     # An explicit unrecognized location should never be answered with the selected city's reading.
     location = re.search(r"\b(?:in|for|at)\s+([A-Za-z][A-Za-z .'-]{1,45})", question, re.I)
     prefix = re.search(r"\b([A-Za-z]+)\s+(?:aqi|air quality|pollution level)\b", question, re.I)
-    if not requested and prefix and prefix.group(1).lower() not in {"the", "current", "today", "local", "is", "what", "india", "indian", "estimated"}:
+    if not requested and prefix and prefix.group(1).lower() not in {
+        "the", "current", "today", "local", "is", "what", "india", "indian", "estimated", "forecast",
+        "predicted", "future", "tomorrow", "and", "or", "will", "be", "would", "my", "hourly", "average"
+    }:
         return {"answer": "I can currently check Mysuru, Bengaluru, Delhi or Mumbai. Please select a city.", "source": "assistant-guide"}
     if not requested and location and _air_question(question):
-        candidate = location.group(1).strip(" .?!").lower()
-        if candidate not in {"general", "the morning", "the evening", "children", "kids", "the city"}:
+        candidate = re.split(r"\b(?:at|in|for|right now|now|today|tomorrow)\b", location.group(1), maxsplit=1, flags=re.I)[0].strip(" .?!").lower()
+        if candidate not in {"general", "the morning", "the evening", "children", "kids", "the city",
+                             "my location", "my live location", "my current location", "my area", "my city",
+                             "this location", "the current location", "current location", "this time", "tomorrow"} and not candidate.startswith(("the next", "next ")):
             return {"answer": "I can currently check Mysuru, Bengaluru, Delhi or Mumbai. Select one of these locations for a reading.",
                     "source": "assistant-guide"}
-    return answer_chat(question, _context_for_city(city), history)
+    context = _context_for_coordinates(city, latitude, longitude) if device else _context_for_city(city)
+    return answer_chat(question, context, history, forecast_time)

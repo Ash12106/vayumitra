@@ -323,10 +323,24 @@ h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.2; letter-spac
 @media (max-width: 560px) { .credits-store-link { align-items: flex-start; flex-direction: column; } }
 
 .eva-page { min-height: calc(100vh - 54px); }
-.eva-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; padding: 18px 0 14px; }
+.eva-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 22px; padding: 18px 0 14px; }
 .eva-heading h1 { font-size: 35px; }
 .eva-heading .intro-copy { max-width: 520px; margin-top: 6px; font-size: 11px; }
-.eva-live-control { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+.eva-live-control { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.eva-location-note { flex-basis: 100%; margin: 0; color: #686b65; font-size: 11px; }
+.eva-forecast { display: grid; gap: 12px; margin-bottom: 12px; padding: 16px; }
+.eva-forecast-heading, .eva-forecast-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.eva-forecast-heading h2 { font-size: 19px; }
+.eva-forecast-heading .eyebrow { margin-bottom: 4px; }
+.eva-forecast-actions label, .eva-forecast-time, .eva-forecast-note, .eva-history-trend span { color: #626760; font-size: 12px; line-height: 1.5; }
+.eva-forecast-actions select { min-height: 34px; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.eva-forecast-time, .eva-forecast-note { margin: 0; }
+.eva-forecast-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+.eva-forecast-values > div { display: grid; align-content: start; gap: 4px; padding: 10px; background: #f3f4ef; border-radius: 6px; }
+.eva-forecast-values span, .eva-forecast-values small { color: #626760; font-size: 11px; }
+.eva-forecast-values strong { font-size: 19px; }
+.eva-history-trend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.eva-history-trend strong { font-size: 12px; }
 .eva-live-control label { color: #686b65; font-size: 9px; }
 .eva-live-control select { min-width: 105px; border-color: #cbccc5; background: var(--surface); color: var(--ink); }
 .light-button { border-color: #cbccc5; color: #30332f; }

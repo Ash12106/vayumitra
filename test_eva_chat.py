@@ -42,7 +42,7 @@ def test_feed_failure_and_future_are_explicit():
     with patch("omni_chat.fetch_air_quality", side_effect=AirQualityServiceError("unavailable")):
         assert chat_for_city("What is the AQI?", "Mysuru")["source"] == "reading-unavailable"
     with patch("omni_chat.fetch_air_quality", return_value=reading()):
-        assert chat_for_city("What is the AQI tomorrow?", "Mysuru")["source"] == "reading-guidance"
+        assert chat_for_city("What is the AQI tomorrow?", "Mysuru")["source"] == "forecast-unavailable"
 
 
 def test_provider_explanation_and_fallback():
