@@ -507,3 +507,5 @@ h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.2; letter-spac
   .credit-task button { width: 100%; }
   .reward-grid { grid-template-columns: 1fr; }
 }
+
+.card-description{font-size:17px!important;line-height:1.65!important}.surface h2{font-size:30px!important}.eyebrow{font-size:14px!important;letter-spacing:.12em}.chart-legend{font-size:17px}.classification-summary strong{font-size:44px}.anomaly-number{font-size:44px}
