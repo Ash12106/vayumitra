@@ -87,9 +87,13 @@ def chat(body: ChatQuestion):
               f"Live: {body.live_context} Metrics: {METRICS}. "
               f"Question: {body.question}")
     req = urllib.request.Request(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         data=_json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = _json.load(resp)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = _json.load(resp)
+    except Exception as exc:
+        log.exception("gemini chat failed")
+        return {"answer": "Chatbot temporarily unavailable. Use live verdict above."}
     return {"answer": data["candidates"][0]["content"]["parts"][0]["text"]}
