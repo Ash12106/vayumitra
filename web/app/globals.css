@@ -625,3 +625,35 @@ h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.2; letter-spac
   }
   .architecture-lane { padding: 12px; }
 }
+
+/* Model section selector */
+.model-viewer { margin-top: 12px; }
+.model-selector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 20px;
+  border-left: 4px solid var(--accent);
+}
+.model-selector-label label { color: var(--ink); font-size: 18px; font-weight: 700; }
+.model-selector-controls { display: flex; align-items: stretch; gap: 8px; }
+.model-selector-controls select, .model-selector-controls button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 14px;
+}
+.model-selector-controls select { min-width: 220px; background: var(--surface); color: var(--ink); }
+.model-selector-controls button { border-color: var(--accent-dark); background: var(--accent-dark); color: #fff; font-weight: 650; cursor: pointer; }
+.model-selector-controls button:hover { background: var(--sidebar); }
+.model-viewer-status { margin: 14px 0 8px; color: var(--muted); font-size: 13px; }
+.model-viewer-panel > .surface { padding: clamp(16px, 2vw, 26px); }
+@media (max-width: 560px) {
+  .model-selector { padding: 13px; }
+  .model-selector-controls { width: 100%; }
+  .model-selector-controls select { min-width: 0; flex: 1; }
+  .model-selector-controls button { padding: 0 10px; }
+}
