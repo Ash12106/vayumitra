@@ -257,8 +257,9 @@ footer {
 <section class="card"><h2>Confusion matrix + EDA</h2><div id="cm"></div>
 <p>Clean rows from 9,471 raw after removing -200 missing markers. Severe category only 5 rows, macro F1 honest limit. Top driver PT08.S2(NMHC), permutation importance in metrics.</p></section>
 <section class="card"><h2>Member 3 · Pollution-pattern clusters</h2><div id="clusters"></div></section>
-<section class="card"><h2>Real-world use cases</h2>
-<p><b>Schools:</b> cancel outdoor sports when category Poor. <b>Hospitals:</b> asthma advisory for sensitive patients. <b>Traffic police:</b> deploy at high-CO junctions during anomaly episodes. <b>Factories:</b> emission audit when cluster = Severe episode. <b>Citizens:</b> mask and route advice from Health Risk Score.</p>
+<section class="card"><h2>What should I do now?</h2>
+<p id="plain">Checking live air near you…</p>
+<p>No ML knowledge needed. VayuMitra turns sensor numbers into one clear answer: go out, wear a mask, or stay in. For morning run, kids playing outside, opening windows, or travelling, check verdict first.</p>
 <label>Live city <select id="city" onchange="loadCity(this.value)">
 <option value="12.2958,76.6394">Mysuru</option><option value="12.9716,77.5946">Bengaluru</option>
 <option value="28.6139,77.2090">Delhi</option><option value="19.0760,72.8777">Mumbai</option></select></label>
@@ -271,6 +272,8 @@ footer {
 fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=12.2958&longitude=76.6394&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone&timezone=Asia%2FKolkata')
 .then(r=>r.json()).then(d=>{const c=d.current;
 document.getElementById('live-badge').textContent='LIVE '+c.time.replace('T',' ');
+const verdict=c.pm2_5<=30?'Good day to go out. Run, play, open windows.':c.pm2_5<=60?'Okay for most people. Sensitive people, take it easy outdoors.':c.pm2_5<=90?'Wear a mask outside. Skip heavy outdoor exercise.':'Stay indoors if you can. Keep windows closed.';
+document.getElementById('plain').innerHTML='<b>'+verdict+'</b>';
 document.getElementById('live').innerHTML=`PM2.5 <b>${c.pm2_5}</b> µg/m³ · PM10 <b>${c.pm10}</b> · CO <b>${c.carbon_monoxide}</b> µg/m³ (${(c.carbon_monoxide/1000).toFixed(3)} mg/m³) · NO₂ <b>${c.nitrogen_dioxide}</b> · Ozone <b>${c.ozone}</b> µg/m³. Source Open-Meteo, fetched at page load. Model metrics below are historical UCI, kept separate.`;})
 .catch(()=>{document.getElementById('live').textContent='Live fetch failed, check network.';});
 window.loadCity=function(v){const [lat,lon]=v.split(',');
